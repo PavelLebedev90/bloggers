@@ -13,9 +13,9 @@ import { JWTUserInfo } from "../../../core/adapters/jwt.adapter";
 export class CommentsController {
   constructor(
     @inject(CommentsQueryRepository)
-    private commentsQueryRepository: CommentsQueryRepository,
+    protected commentsQueryRepository: CommentsQueryRepository,
     @inject(CommentsService)
-    private commentsService: CommentsService,
+    protected commentsService: CommentsService,
   ) {}
   async getComment(
     req: SanitizedRequest<unknown, unknown, { commentId: string }>,

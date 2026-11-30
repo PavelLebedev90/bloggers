@@ -12,9 +12,9 @@ import { SecurityDevicesService } from "../service/securityDevices.service";
 export class SecurityDevicesController {
   constructor(
     @inject(SecurityDevicesQueryRepository)
-    private securityDevicesQueryRepository: SecurityDevicesQueryRepository,
+    protected securityDevicesQueryRepository: SecurityDevicesQueryRepository,
     @inject(SecurityDevicesService)
-    private securityDevicesService: SecurityDevicesService,
+    protected securityDevicesService: SecurityDevicesService,
   ) {}
   async getSecurityDevices(
     req: SessionRequest<JWTUserInfo<JWTType.REFRESH>>,

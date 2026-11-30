@@ -14,27 +14,21 @@ import { CommentsQueryRepository } from "../../comments/repository/comments-quer
 import { CommentInputModel } from "../../comments/types/comments-input.type";
 import { JWTUserInfo } from "../../../core/adapters/jwt.adapter";
 import { ValidationErrorMessages } from "../../../core/types/validation-error.type";
-import { commentToDBMapper } from "../../comments/mappers/comment-to-db.mapper";
 import { CommentsService } from "../../comments/service/comments.service";
-import { UsersService } from "../../users/service/users.service";
 import { PostsService } from "../service/posts.service";
-import { userToOutputMapper } from "../../users/mappers/user-to-output.mapper";
 import { PostInputModel } from "../types/posts-input.type";
 
 @injectable()
 export class PostsController {
   constructor(
-    //TODO
     @inject(PostsQueryRepository)
-    private postsQueryRepository: PostsQueryRepository,
+    protected postsQueryRepository: PostsQueryRepository,
     @inject(PostsService)
-    private postsService: PostsService,
+    protected postsService: PostsService,
     @inject(CommentsQueryRepository)
-    private commentsQueryRepository: CommentsQueryRepository,
-    @inject(UsersService)
-    private usersService: UsersService,
+    protected commentsQueryRepository: CommentsQueryRepository,
     @inject(CommentsService)
-    private commentsService: CommentsService,
+    protected commentsService: CommentsService,
   ) {}
   async getAllPosts(
     req: SanitizedRequest<unknown, PostQueryInputModel>,
@@ -110,29 +104,18 @@ export class PostsController {
     req: SanitizedRequest<CommentInputModel, unknown, { postId: string }, unknown, JWTUserInfo>,
     res: Response<CommentOutputModel | ValidationErrorMessages>,
   ) {
-    const userResult = await this.usersService.getUser(req.userSession.userId);
-    if (isError(userResult)) {
+    const resultWithCommentId = await this.commentsService.createComment(
+      req.validData.body,
+      req.userSession.userId,
+      req.validData.params.postId,
+    );
+    if (isError(resultWithCommentId)) {
       return sendError({
         res,
-        httpStatus: HttpStatus[userResult.status],
-        errors: userResult.extensions,
+        httpStatus: HttpStatus[resultWithCommentId.status],
+        errors: resultWithCommentId.extensions,
       });
     }
-    const postResult = await this.postsService.getPost(req.validData.params.postId);
-    if (isError(postResult)) {
-      return sendError({
-        res,
-        httpStatus: HttpStatus[postResult.status],
-        errors: postResult.extensions,
-      });
-    }
-    const user = userToOutputMapper(userResult.data);
-    const dbComment = commentToDBMapper(req.validData.body, user);
-    const resultWithCommentId = await this.commentsService.createComment({
-      ...dbComment,
-      createdAt: new Date(),
-      postId: postResult.data._id.toString(),
-    });
 
     const result = await this.commentsQueryRepository.getComment(resultWithCommentId.data);
     sendResult({ res, result, overwriteSuccessStatus: resultWithCommentId.status });

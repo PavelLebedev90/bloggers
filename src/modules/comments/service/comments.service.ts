@@ -2,22 +2,28 @@ import { CommentsRepository } from "../repository/comments.repository";
 import { CommentInputModel } from "../types/comments-input.type";
 import { CommentDBModel } from "../types/comments-db.type";
 import { ERROR_MESSAGES } from "../../../core/consts/message/error.message.const";
-import {
-  Result,
-  ResultErrorStatus,
-  ResultSuccessStatus,
-  SuccessResult,
-} from "../../../core/types/result.type";
+import { Result, ResultErrorStatus, ResultSuccessStatus } from "../../../core/types/result.type";
 import { WithId } from "mongodb";
 import {
   failResult,
+  isError,
   isSuccess,
   okResult,
 } from "../../../core/utils/formatters/result/result.formatter";
 import { inject, injectable } from "inversify";
+import { UsersService } from "../../users/service/users.service";
+import { PostsService } from "../../posts/service/posts.service";
+import { userToOutputMapper } from "../../users/mappers/user-to-output.mapper";
+import { commentToDBMapper } from "../mappers/comment-to-db.mapper";
 @injectable()
 export class CommentsService {
-  constructor(@inject(CommentsRepository) protected commentsRepository: CommentsRepository) {}
+  constructor(
+    @inject(CommentsRepository) protected commentsRepository: CommentsRepository,
+    @inject(UsersService)
+    protected usersService: UsersService,
+    @inject(PostsService)
+    protected postsService: PostsService,
+  ) {}
   async getComment(commentId: string): Promise<Result<WithId<CommentDBModel>>> {
     const comments = await this.commentsRepository.getComment(commentId);
     if (!comments) {
@@ -31,8 +37,27 @@ export class CommentsService {
       data: comments,
     });
   }
-  async createComment(bodyComment: CommentDBModel): Promise<SuccessResult<string>> {
-    const commentId = await this.commentsRepository.createComment(bodyComment);
+  async createComment(
+    bodyComment: CommentInputModel,
+    userId: string,
+    postId: string,
+  ): Promise<Result<string>> {
+    const userResult = await this.usersService.getUser(userId);
+    if (isError(userResult)) {
+      return userResult;
+    }
+    const postResult = await this.postsService.getPost(postId);
+    if (isError(postResult)) {
+      return postResult;
+    }
+    const user = userToOutputMapper(userResult.data);
+    const dbComment = commentToDBMapper(bodyComment, user);
+
+    const commentId = await this.commentsRepository.createComment({
+      ...dbComment,
+      createdAt: new Date(),
+      postId: postResult.data._id.toString(),
+    });
     return okResult({
       status: ResultSuccessStatus.Created,
       data: commentId,

@@ -5,7 +5,7 @@ import { TestingRepository } from "../repository/testing.repository";
 
 @injectable()
 export class TestingController {
-  constructor(@inject(TestingRepository) private testingRepository: TestingRepository) {}
+  constructor(@inject(TestingRepository) protected testingRepository: TestingRepository) {}
   async deleteAll(_req: Request, res: Response) {
     await this.testingRepository.clearDB();
     res.sendStatus(HttpStatus.NoContent);

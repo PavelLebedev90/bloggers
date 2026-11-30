@@ -20,15 +20,14 @@ import { PostsService } from "../../posts/service/posts.service";
 @injectable()
 export class BlogsController {
   constructor(
-    //TODO
     @inject(BlogsQueryRepository)
-    private blogsQueryRepository: BlogsQueryRepository,
+    protected blogsQueryRepository: BlogsQueryRepository,
     @inject(PostsQueryRepository)
-    private postsQueryRepository: PostsQueryRepository,
+    protected postsQueryRepository: PostsQueryRepository,
     @inject(BlogsService)
-    private blogsService: BlogsService,
+    protected blogsService: BlogsService,
     @inject(PostsService)
-    private postsService: PostsService,
+    protected postsService: PostsService,
   ) {}
 
   async getAllBlogs(
