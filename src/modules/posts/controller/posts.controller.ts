@@ -91,7 +91,7 @@ export class PostsController {
 
     const result = await this.commentsQueryRepository.getAll({
       ...req.validData.query,
-      postId: req.validData.params.postId,
+      postId: postResult.data._id.toString(),
     });
 
     sendResult({
@@ -131,7 +131,7 @@ export class PostsController {
     const resultWithCommentId = await this.commentsService.createComment({
       ...dbComment,
       createdAt: new Date(),
-      postId: req.validData.params.postId,
+      postId: postResult.data._id.toString(),
     });
 
     const result = await this.commentsQueryRepository.getComment(resultWithCommentId.data);

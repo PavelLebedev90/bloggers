@@ -1,5 +1,4 @@
-import { postsCollection } from "../../../db/collections";
-import { Filter, ObjectId } from "mongodb";
+import { Filter } from "mongodb";
 import { PostDBModel } from "../types/posts-db.type";
 import { PostQueryInputModel } from "../types/posts-query-input.type";
 import { Result, ResultErrorStatus, ResultSuccessStatus } from "../../../core/types/result.type";
@@ -8,6 +7,7 @@ import { ERROR_MESSAGES } from "../../../core/consts/message/error.message.const
 import { postsToOutputMapper, postToOutputMapper } from "../mappers/post-to-output.mapper";
 import { PostOutputModel } from "../types/posts-output.type";
 import { injectable } from "inversify";
+import { PostModel } from "../domain/posts.domain";
 @injectable()
 export class PostsQueryRepository {
   async getAll(
@@ -18,15 +18,12 @@ export class PostsQueryRepository {
     if (query.blogId) {
       filter.blogId = query.blogId;
     }
-    const [items, totalCount] = await Promise.all([
-      postsCollection
-        .find(filter)
-        .sort(query.sortBy, query.sortDirection)
-        .skip(skip)
-        .limit(query.pageSize)
-        .toArray(),
-      postsCollection.countDocuments(filter),
-    ]);
+    const [items, totalCount] = await PostModel.findAndCount(filter, null, {
+      sort: { [query.sortBy]: query.sortDirection },
+      skip,
+      limit: query.pageSize,
+      lean: true,
+    });
 
     return okResult({
       status: ResultSuccessStatus.Ok,
@@ -34,7 +31,7 @@ export class PostsQueryRepository {
     });
   }
   async getPost(postId: string): Promise<Result<PostOutputModel>> {
-    const post = await postsCollection.findOne({ _id: new ObjectId(postId) });
+    const post = await PostModel.findById(postId).lean();
     if (!post) {
       return failResult({
         status: ResultErrorStatus.NotFound,

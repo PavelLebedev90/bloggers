@@ -8,7 +8,7 @@ import {
 import { createUser } from "../../utils/users/crud-user-test.util";
 import { collectUserToCreate } from "../../utils/users/collect-user-test.util";
 import { setupDbLifecycle } from "../../utils/db/setup-db-lifecycle.util";
-import { securityDevicesCollection } from "../../../src/db/collections";
+import { SecurityDeviceModel } from "../../../src/modules/securityDevices/domain/securityDevices.domain";
 
 describe("POST /auth/refresh-token", () => {
   setupDbLifecycle();
@@ -20,9 +20,9 @@ describe("POST /auth/refresh-token", () => {
       HttpStatus.Ok,
     );
     const refreshCookie = extractRefreshCookie(loginRes);
-    const sessionBeforeRefresh = await securityDevicesCollection.findOne({
+    const sessionBeforeRefresh = await SecurityDeviceModel.findOne({
       userId: createdUser.body.id,
-    });
+    }).lean();
     expect(sessionBeforeRefresh).toBeDefined();
 
     await new Promise((resolve) => setTimeout(resolve, 1100));
@@ -35,9 +35,9 @@ describe("POST /auth/refresh-token", () => {
     const newRefreshCookie = extractRefreshCookie(res);
     expect(newRefreshCookie).not.toBe(refreshCookie);
 
-    const sessionAfterRefresh = await securityDevicesCollection.findOne({
+    const sessionAfterRefresh = await SecurityDeviceModel.findOne({
       userId: createdUser.body.id,
-    });
+    }).lean();
     expect(sessionAfterRefresh?.deviceId).toBe(sessionBeforeRefresh?.deviceId);
     expect(sessionAfterRefresh?.issuedAt.getTime()).toBeGreaterThan(
       sessionBeforeRefresh!.issuedAt.getTime(),
@@ -91,7 +91,7 @@ describe("POST /auth/logout", () => {
     const rawCookies = res.headers["set-cookie"] as string[] | undefined;
     const clearedCookie = rawCookies?.find((c) => c.startsWith("refreshToken="));
     expect(clearedCookie).toMatch(/^refreshToken=;/);
-    expect(await securityDevicesCollection.countDocuments({ userId: createdUser.body.id })).toBe(0);
+    expect(await SecurityDeviceModel.countDocuments({ userId: createdUser.body.id })).toBe(0);
   });
 
   it("should return 401 when no refresh cookie is provided", async () => {

@@ -3,7 +3,7 @@ import { extractRefreshCookie, login } from "../../utils/auth/crud-auth-test.uti
 import { createUser } from "../../utils/users/crud-user-test.util";
 import { collectUserToCreate } from "../../utils/users/collect-user-test.util";
 import { setupDbLifecycle } from "../../utils/db/setup-db-lifecycle.util";
-import { securityDevicesCollection } from "../../../src/db/collections";
+import { SecurityDeviceModel } from "../../../src/modules/securityDevices/domain/securityDevices.domain";
 
 describe("Auth login", () => {
   setupDbLifecycle();
@@ -21,7 +21,7 @@ describe("Auth login", () => {
     expect(res.body).toEqual({ accessToken: expect.any(String) });
     expect(extractRefreshCookie(res)).toEqual(expect.any(String));
 
-    const session = await securityDevicesCollection.findOne({ userId: createdUser.body.id });
+    const session = await SecurityDeviceModel.findOne({ userId: createdUser.body.id }).lean();
     expect(session).toEqual(
       expect.objectContaining({
         userId: createdUser.body.id,

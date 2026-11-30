@@ -1,25 +1,24 @@
-import { Db, MongoClient } from "mongodb";
 import os from "node:os";
-import { ensureIndexes, initCollections } from "./collections";
 import { config } from "../core/config/setup.config";
+import mongoose, { Mongoose } from "mongoose";
+import { ensureIndexes } from "./collections";
 
-export let client: MongoClient;
+export let client: Mongoose;
 
 export async function runDB(url: string): Promise<void> {
-  client = new MongoClient(url, { runtimeAdapters: { os } });
-  const db: Db = client.db(config.mongodbName);
-  initCollections(db);
-
   try {
-    await client.connect();
-
-    await db.command({ ping: 1 });
+    client = await mongoose.connect(url, {
+      dbName: config.mongodbName,
+      runtimeAdapters: { os },
+    });
     await ensureIndexes();
+
     console.log("✅ Connected to the database");
   } catch (e: unknown) {
     if (client) {
-      await client.close();
+      await client.disconnect();
     }
+
     throw new Error(`❌ Database not connected: ${JSON.stringify(e)}`);
   }
 }

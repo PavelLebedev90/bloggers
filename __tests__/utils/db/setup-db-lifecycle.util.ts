@@ -1,29 +1,31 @@
 import { MongoMemoryServer } from "mongodb-memory-server";
-import { Db, MongoClient } from "mongodb";
-import { ensureIndexes, initCollections } from "../../../src/db/collections";
 import os from "node:os";
+import mongoose, { Mongoose } from "mongoose";
+import { ensureIndexes } from "../../../src/db/collections";
 
 export function setupDbLifecycle() {
-  let mongod: MongoMemoryServer, client: MongoClient, db: Db;
+  let mongod: MongoMemoryServer;
+
+  let client: Mongoose;
 
   beforeAll(async () => {
     mongod = await MongoMemoryServer.create();
-    client = await MongoClient.connect(mongod.getUri(), {
+
+    client = await mongoose.connect(mongod.getUri(), {
+      dbName: "test",
       runtimeAdapters: { os },
     });
-    db = client.db("test");
-    initCollections(db);
     await ensureIndexes();
   }, 120_000);
 
   afterEach(async () => {
-    const collections = await db.collections();
+    const collections = (await mongoose.connection.db?.collections()) ?? [];
     await Promise.all(collections.map((c) => c.deleteMany({})));
   });
 
   afterAll(async () => {
     if (client) {
-      await client.close();
+      await client.disconnect();
     }
     if (mongod) {
       await mongod.stop();

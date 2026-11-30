@@ -43,6 +43,7 @@
     "jose": "^6.2.12",
     "mongodb": "^7.6.0",
     "mongodb-memory-server": "^11.3.0",
+    "mongoose": "^9.12.1",
     "nodemailer": "^10.1.1",
     "reflect-metadata": "^0.2.2",
     "swagger-jsdoc": "^6.3.0",

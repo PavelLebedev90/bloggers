@@ -32,10 +32,10 @@ export class CommentsService {
     });
   }
   async createComment(bodyComment: CommentDBModel): Promise<SuccessResult<string>> {
-    const { insertedId } = await this.commentsRepository.createComment(bodyComment);
+    const commentId = await this.commentsRepository.createComment(bodyComment);
     return okResult({
       status: ResultSuccessStatus.Created,
-      data: insertedId.toString(),
+      data: commentId,
     });
   }
   async updateComment(

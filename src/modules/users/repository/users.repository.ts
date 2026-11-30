@@ -1,11 +1,11 @@
-import { usersCollection } from "../../../db/collections";
 import { Filter, ObjectId } from "mongodb";
 import { UserDBModel } from "../types/users-db.type";
 import { injectable } from "inversify";
+import { UserModel } from "../domain/users.domain";
 @injectable()
 export class UsersRepository {
   async getUser(userId: string) {
-    return await usersCollection.findOne({ _id: new ObjectId(userId) });
+    return await UserModel.findById(userId).lean();
   }
   async getUserByLoginOrEmail(loginOrEmail: string | { login?: string; email?: string }) {
     const filter: Filter<UserDBModel> = {};
@@ -23,30 +23,31 @@ export class UsersRepository {
         filter.email = loginOrEmail.email;
       }
     }
-    const user = await usersCollection.findOne(filter);
+    const user = await UserModel.findOne(filter).lean();
     return user;
   }
   async getUserByEmailConfirmationCode(emailConfirmationCode: string) {
-    return await usersCollection.findOne({
+    return await UserModel.findOne({
       emailConfirmationCode,
-    });
+    }).lean();
   }
   async createUser(bodyUser: UserDBModel) {
-    const { insertedId } = await usersCollection.insertOne(bodyUser);
-    return insertedId.toString();
+    const user = await UserModel.insertOne(bodyUser);
+    return user._id.toString();
   }
   async updateUser<T extends keyof UserDBModel = "createdAt" | "passwordHash">(
     userId: string,
     bodyUser: Omit<UserDBModel, T>,
   ) {
-    const result = await usersCollection.updateOne(
+    const result = await UserModel.updateOne(
       { _id: new ObjectId(userId) },
       { $set: bodyUser },
+      { runValidators: true },
     );
     return result.matchedCount === 1;
   }
   async deleteUser(userId: string) {
-    const result = await usersCollection.deleteOne({ _id: new ObjectId(userId) });
+    const result = await UserModel.deleteOne({ _id: new ObjectId(userId) });
     return result.deletedCount === 1;
   }
 }

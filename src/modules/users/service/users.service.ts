@@ -1,7 +1,7 @@
 import { UsersRepository } from "../repository/users.repository";
 import { UserDBModel, UserModel } from "../types/users-db.type";
 import { hashEnv } from "../../../core/config/hash.config";
-import { MongoServerError, WithId } from "mongodb";
+import { WithId } from "mongodb";
 import {
   Result,
   ResultErrorStatus,
@@ -13,6 +13,7 @@ import { ERROR_MESSAGES } from "../../../core/consts/message/error.message.const
 import { hashAdapter } from "../../../core/adapters/hash.adapter";
 import { userEmailConfirmationToDBMapper } from "../mappers/user-email-confirmation.mapper";
 import { inject, injectable } from "inversify";
+import mongoose from "mongoose";
 @injectable()
 export class UsersService {
   constructor(@inject(UsersRepository) protected usersRepository: UsersRepository) {}
@@ -81,7 +82,7 @@ export class UsersService {
         data: { userId, emailConfirmationCode: emailConfirmationFields.emailConfirmationCode },
       });
     } catch (e) {
-      if (e instanceof MongoServerError && e.code === 11000) {
+      if (e instanceof mongoose.mongo.MongoServerError && e.code === 11000) {
         const keyPattern = e.keyPattern as Record<string, string>;
         if (keyPattern?.email as string)
           return failResult({

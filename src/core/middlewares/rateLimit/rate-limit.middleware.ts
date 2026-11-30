@@ -1,11 +1,11 @@
 import { NextFunction, Response } from "express";
-import { rateLimitsCollection } from "../../../db/collections";
 import { RateLimitDBModel } from "../../../modules/rateLimits/types/rateLimit-db";
 import { collectMetaRequest } from "../../helpers/collect-meta-request.helper";
 import { sendError } from "../../utils/formatters/result/send-result.formatter";
 import { HttpStatus } from "../../types/http-statuses.type";
 import { ERROR_MESSAGES } from "../../consts/message/error.message.const";
 import { SanitizedRequest } from "../../types/express.type";
+import { RateLimitModel } from "../../../modules/rateLimits/domain/rateLimits.domain";
 
 export const rateLimitMiddleware = async (
   req: SanitizedRequest<Record<string, unknown>>,
@@ -14,7 +14,7 @@ export const rateLimitMiddleware = async (
 ) => {
   const { ip, method, originalUrl } = collectMetaRequest(req);
 
-  const totalCount = await rateLimitsCollection.countDocuments({
+  const totalCount = await RateLimitModel.countDocuments({
     ip,
     method,
     url: originalUrl,
@@ -35,11 +35,10 @@ export const rateLimitMiddleware = async (
     ip,
     method,
     url: originalUrl,
-    payload: req.validData.body,
     expiresAt,
   };
 
-  await rateLimitsCollection.insertOne(rateLimitDbData);
+  await RateLimitModel.insertOne(rateLimitDbData);
 
   next();
 };
