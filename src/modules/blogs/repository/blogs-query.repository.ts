@@ -51,7 +51,7 @@ export class BlogsQueryRepository {
     return okResult({ data: blogToOutputMapper(blog), status: ResultSuccessStatus.Ok });
   }
   async getAllPostsByBlogId(
-    query: Required<PostQueryInputModel>,
+    query: PostQueryInputModel & { blogId: string },
   ): Promise<Result<{ items: PostOutputModel[]; totalCount: number }>> {
     const result = await this.getBlog(query.blogId);
     if (isError(result)) {

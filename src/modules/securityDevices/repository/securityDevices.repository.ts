@@ -7,7 +7,7 @@ export class SecurityDevicesRepository {
     return await SecurityDeviceModel.find({ userId: currentUserId }).lean();
   }
   async getSessionByDeviceId(deviceId: string) {
-    return await SecurityDeviceModel.findOne({ deviceId });
+    return await SecurityDeviceModel.findOne({ deviceId }).lean();
   }
   async createSession(session: SecurityDeviceDBModel) {
     const securityDevice = await SecurityDeviceModel.insertOne(session);

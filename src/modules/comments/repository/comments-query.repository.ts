@@ -8,16 +8,14 @@ import { CommentOutputModel } from "../types/comments-output.type";
 import { commentsToOutputMapper, commentToOutputMapper } from "../mappers/comment-to-output.mapper";
 import { injectable } from "inversify";
 import { CommentModel } from "../domain/comments.domain";
+import { omitUndefined } from "mongoose";
 @injectable()
 export class CommentsQueryRepository {
   async getAll(
-    query: CommentQueryInputModel,
+    query: CommentQueryInputModel & { postId?: string },
   ): Promise<Result<{ items: CommentOutputModel[]; totalCount: number }>> {
     const skip = (query.pageNumber - 1) * query.pageSize;
-    const filter: Filter<CommentDBModel> = {};
-    if (query.postId) {
-      filter.postId = query.postId;
-    }
+    const filter: Filter<CommentDBModel | undefined> = omitUndefined({ postId: query.postId });
     const [items, totalCount] = await CommentModel.findAndCount(filter, null, {
       sort: { [query.sortBy]: query.sortDirection },
       skip,

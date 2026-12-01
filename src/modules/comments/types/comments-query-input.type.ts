@@ -5,6 +5,4 @@ export enum CommentSortBy {
   CREATED_AT = "createdAt",
 }
 
-export type CommentQueryInputModel = Queries<CommentSortBy> & {
-  postId?: string;
-};
+export type CommentQueryInputModel = Queries<CommentSortBy>;

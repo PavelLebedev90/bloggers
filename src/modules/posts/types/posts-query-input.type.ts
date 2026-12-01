@@ -8,6 +8,4 @@ export enum PostSortBy {
   CONTENT = "content",
 }
 
-export type PostQueryInputModel = Queries<PostSortBy> & {
-  blogId?: string;
-};
+export type PostQueryInputModel = Queries<PostSortBy>;

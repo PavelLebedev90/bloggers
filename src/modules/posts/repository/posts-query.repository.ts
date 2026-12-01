@@ -8,16 +8,15 @@ import { postsToOutputMapper, postToOutputMapper } from "../mappers/post-to-outp
 import { PostOutputModel } from "../types/posts-output.type";
 import { injectable } from "inversify";
 import { PostModel } from "../domain/posts.domain";
+import { omitUndefined } from "mongoose";
 @injectable()
 export class PostsQueryRepository {
   async getAll(
-    query: PostQueryInputModel,
+    query: PostQueryInputModel & { blogId?: string },
   ): Promise<Result<{ items: PostOutputModel[]; totalCount: number }>> {
     const skip = (query.pageNumber - 1) * query.pageSize;
-    const filter: Filter<PostDBModel> = {};
-    if (query.blogId) {
-      filter.blogId = query.blogId;
-    }
+    const filter: Filter<PostDBModel | undefined> = omitUndefined({ blogId: query.blogId });
+
     const [items, totalCount] = await PostModel.findAndCount(filter, null, {
       sort: { [query.sortBy]: query.sortDirection },
       skip,
