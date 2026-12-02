@@ -1,12 +1,17 @@
 import { ObjectId } from "mongodb";
 import { CommentInputModel } from "../types/comments-input.type";
-import { CommentDBModel } from "../types/comments-db.type";
+import { CommentDBModel, CommentWithReactions } from "../types/comments-db.type";
 import { injectable } from "inversify";
 import { CommentModel } from "../domain/comments.domain";
+import { getCommentAggregate } from "../helpers/aggregate/get-comment.aggregate";
 @injectable()
 export class CommentsRepository {
-  async getComment(commentId: string) {
-    return await CommentModel.findById(commentId).lean();
+  async getComment(commentId: string, userId?: string) {
+    const pipeline = getCommentAggregate(commentId, userId);
+
+    const [comment] = await CommentModel.aggregate<CommentWithReactions>(pipeline);
+
+    return comment;
   }
   async createComment(bodyComment: CommentDBModel) {
     const comment = await CommentModel.insertOne(bodyComment);

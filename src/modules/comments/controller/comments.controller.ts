@@ -6,7 +6,7 @@ import { SanitizedRequest } from "../../../core/types/express.type";
 import { CommentsQueryRepository } from "../repository/comments-query.repository";
 import { CommentsService } from "../service/comments.service";
 import { CommentOutputModel } from "../types/comments-output.type";
-import { CommentInputModel } from "../types/comments-input.type";
+import { CommentInputModel, CommentLikeInputModel } from "../types/comments-input.type";
 import { JWTUserInfo } from "../../../core/adapters/jwt.adapter";
 
 @injectable()
@@ -18,10 +18,13 @@ export class CommentsController {
     protected commentsService: CommentsService,
   ) {}
   async getComment(
-    req: SanitizedRequest<unknown, unknown, { commentId: string }>,
+    req: SanitizedRequest<unknown, unknown, { commentId: string }, unknown, { userId?: string }>,
     res: Response<CommentOutputModel | ValidationErrorMessages>,
   ) {
-    const result = await this.commentsQueryRepository.getComment(req.validData.params.commentId);
+    const result = await this.commentsQueryRepository.getComment(
+      req.validData.params.commentId,
+      req.userSession.userId,
+    );
     sendResult({ res, result });
   }
   async updateComment(
@@ -29,6 +32,23 @@ export class CommentsController {
     res: Response<undefined | ValidationErrorMessages>,
   ) {
     const result = await this.commentsService.updateComment(
+      req.userSession.userId,
+      req.validData.params.commentId,
+      req.validData.body,
+    );
+    sendResult({ res, result });
+  }
+  async updateCommentLikeStatus(
+    req: SanitizedRequest<
+      CommentLikeInputModel,
+      unknown,
+      { commentId: string },
+      unknown,
+      JWTUserInfo
+    >,
+    res: Response<undefined | ValidationErrorMessages>,
+  ) {
+    const result = await this.commentsService.updateCommentLikeStatus(
       req.userSession.userId,
       req.validData.params.commentId,
       req.validData.body,

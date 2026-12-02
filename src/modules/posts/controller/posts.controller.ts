@@ -70,7 +70,13 @@ export class PostsController {
     sendResult({ res, result, overwriteSuccessStatus: resultWithPostId.status });
   }
   async getCommentsByPostId(
-    req: SanitizedRequest<unknown, CommentQueryInputModel, { postId: string }>,
+    req: SanitizedRequest<
+      unknown,
+      CommentQueryInputModel,
+      { postId: string },
+      unknown,
+      { userId?: string }
+    >,
     res: Response<CommentOutputModelWithMeta>,
   ) {
     const postResult = await this.postsService.getPost(req.validData.params.postId);
@@ -83,10 +89,13 @@ export class PostsController {
       });
     }
 
-    const result = await this.commentsQueryRepository.getAll({
-      ...req.validData.query,
-      postId: postResult.data._id.toString(),
-    });
+    const result = await this.commentsQueryRepository.getAll(
+      {
+        ...req.validData.query,
+        postId: postResult.data._id.toString(),
+      },
+      req.userSession.userId,
+    );
 
     sendResult({
       res,
@@ -117,7 +126,10 @@ export class PostsController {
       });
     }
 
-    const result = await this.commentsQueryRepository.getComment(resultWithCommentId.data);
+    const result = await this.commentsQueryRepository.getComment(
+      resultWithCommentId.data,
+      req.userSession.userId,
+    );
     sendResult({ res, result, overwriteSuccessStatus: resultWithCommentId.status });
   }
   async updatePost(

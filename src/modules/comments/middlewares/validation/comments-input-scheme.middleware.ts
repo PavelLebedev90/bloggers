@@ -2,6 +2,7 @@ import { z } from "zod";
 import { objectIdRegex } from "../../../../core/consts/regex/regex.const";
 import { CommentSortBy } from "../../types/comments-query-input.type";
 import { SortDirection } from "../../../../core/types/query.type";
+import { ReactionStatus } from "../../../../core/types/reaction-status.type";
 
 const DEFAULT_PAGE_NUMBER = 1;
 const DEFAULT_PAGE_SIZE = 10;
@@ -23,6 +24,12 @@ export const commentCreateScheme = z.object({
 });
 
 export const commentUpdateScheme = commentCreateScheme;
+
+export const commentUpdateLikeStatusScheme = z.object({
+  body: z.object({
+    likeStatus: z.enum(ReactionStatus),
+  }),
+});
 
 export const commentParamsScheme = z.object({
   params: z.object({

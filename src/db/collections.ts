@@ -1,3 +1,5 @@
+import { CommentReactionModel } from "../modules/likes/comment-reaction/domain/comment-reaction.domain";
+import { UserReactionModel } from "../modules/likes/user-reaction/domain/user-reaction.domain";
 import { PostModel } from "../modules/posts/domain/posts.domain";
 import { RateLimitModel } from "../modules/rateLimits/domain/rateLimits.domain";
 import { SecurityDeviceModel } from "../modules/securityDevices/domain/securityDevices.domain";
@@ -8,4 +10,6 @@ export async function ensureIndexes(): Promise<void> {
   await RateLimitModel.init();
   await SecurityDeviceModel.init();
   await UserModel.init();
+  await CommentReactionModel.init();
+  await UserReactionModel.init();
 }
