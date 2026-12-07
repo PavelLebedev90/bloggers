@@ -1,20 +1,9 @@
 import { injectable } from "inversify";
-import {
-  blogsCollection,
-  commentsCollection,
-  postsCollection,
-  rateLimitsCollection,
-  securityDevicesCollection,
-  usersCollection,
-} from "../../../db/collections";
+import mongoose from "mongoose";
 @injectable()
 export class TestingRepository {
   async clearDB() {
-    await blogsCollection.deleteMany({});
-    await postsCollection.deleteMany({});
-    await usersCollection.deleteMany({});
-    await commentsCollection.deleteMany({});
-    await securityDevicesCollection.deleteMany({});
-    await rateLimitsCollection.deleteMany({});
+    const collections = (await mongoose.connection.db?.collections()) ?? [];
+    await Promise.all(collections.map((c) => c.deleteMany({})));
   }
 }

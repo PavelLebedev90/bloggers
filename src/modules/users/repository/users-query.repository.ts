@@ -1,5 +1,4 @@
-import { usersCollection } from "../../../db/collections";
-import { Filter, ObjectId } from "mongodb";
+import { Filter } from "mongodb";
 import { UserDBModel } from "../types/users-db.type";
 import { UserQueryInputModel } from "../types/users-query-input.type";
 import { Result, ResultErrorStatus, ResultSuccessStatus } from "../../../core/types/result.type";
@@ -8,6 +7,7 @@ import { ERROR_MESSAGES } from "../../../core/consts/message/error.message.const
 import { UserOutputModel } from "../types/users-output.type";
 import { usersToOutputMapper, userToOutputMapper } from "../mappers/user-to-output.mapper";
 import { injectable } from "inversify";
+import { UserModel } from "../domain/users.domain";
 @injectable()
 export class UsersQueryRepository {
   async getAll(
@@ -28,15 +28,12 @@ export class UsersQueryRepository {
         filter.$or.push({ [key]: { $regex: value, $options: "i" } });
       });
 
-    const [items, totalCount] = await Promise.all([
-      usersCollection
-        .find(filter)
-        .sort(query.sortBy, query.sortDirection)
-        .skip(skip)
-        .limit(query.pageSize)
-        .toArray(),
-      usersCollection.countDocuments(filter),
-    ]);
+    const [items, totalCount] = await UserModel.findAndCount(filter, null, {
+      sort: { [query.sortBy]: query.sortDirection },
+      skip,
+      limit: query.pageSize,
+      lean: true,
+    });
 
     return okResult({
       status: ResultSuccessStatus.Ok,
@@ -44,7 +41,7 @@ export class UsersQueryRepository {
     });
   }
   async getUser(userId: string): Promise<Result<UserOutputModel>> {
-    const user = await usersCollection.findOne({ _id: new ObjectId(userId) });
+    const user = await UserModel.findById(userId).lean();
 
     if (!user) {
       return failResult({

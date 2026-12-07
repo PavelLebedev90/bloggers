@@ -9,8 +9,8 @@ import {
 } from "../../utils/auth/crud-auth-test.util";
 import { collectUserToCreate } from "../../utils/users/collect-user-test.util";
 import { setupDbLifecycle } from "../../utils/db/setup-db-lifecycle.util";
-import { usersCollection } from "../../../src/db/collections";
 import { smtpAdapter } from "../../../src/core/adapters/smtp.adapter";
+import { UserModel } from "../../../src/modules/users/domain/users.domain";
 
 jest.mock("../../../src/core/adapters/smtp.adapter", () => ({
   smtpAdapter: {
@@ -21,7 +21,7 @@ jest.mock("../../../src/core/adapters/smtp.adapter", () => ({
 const mockedSendEmail = smtpAdapter.sendMail as jest.Mock;
 
 const getEmailConfirmationCode = async (email: string): Promise<string> => {
-  const user = await usersCollection.findOne({ email });
+  const user = await UserModel.findOne({ email });
   if (!user?.emailConfirmationCode) throw new Error("emailConfirmationCode not found");
   return user.emailConfirmationCode;
 };
@@ -42,7 +42,7 @@ describe("Auth registration", () => {
 
       expect(res.status).toBe(HttpStatus.NoContent);
 
-      const createdUser = await usersCollection.findOne({ login: user.login });
+      const createdUser = await UserModel.findOne({ login: user.login });
       expect(createdUser).toMatchObject({
         login: user.login,
         email: user.email,
@@ -98,7 +98,7 @@ describe("Auth registration", () => {
       const res = await registrationConfirmation({ code });
 
       expect(res.status).toBe(HttpStatus.NoContent);
-      const confirmedUser = await usersCollection.findOne({ email: user.email });
+      const confirmedUser = await UserModel.findOne({ email: user.email });
       expect(confirmedUser?.emailConfirmationIsConfirmed).toBe(true);
     });
 

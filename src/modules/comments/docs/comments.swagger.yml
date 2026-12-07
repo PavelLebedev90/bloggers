@@ -3,7 +3,9 @@ paths:
     get:
       summary: Get a comment by id
       tags: [Comments]
-      security: []
+      security:
+        - {}
+        - BearerAuth: []
       parameters:
         - $ref: "#/components/parameters/CommentId"
       responses:
@@ -70,6 +72,41 @@ paths:
         404:
           $ref: "#/components/responses/NotFound"
 
+  /api/comments/{commentId}/like-status:
+    put:
+      summary: Set or clear the current user's reaction to a comment
+      description: >
+        Set Like or Dislike to replace your current reaction, or set None to clear it.
+        Repeating the same status leaves the reaction totals unchanged.
+      tags: [Comments]
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/CommentId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CommentLikeStatusInput"
+            example:
+              likeStatus: Like
+      responses:
+        204:
+          description: The reaction status was applied
+        400:
+          $ref: "#/components/responses/BadRequest"
+        401:
+          $ref: "#/components/responses/Unauthorized"
+        403:
+          description: The user's email is unconfirmed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationErrorResponse"
+        404:
+          $ref: "#/components/responses/NotFound"
+
 components:
   parameters:
     CommentId:
@@ -89,6 +126,7 @@ components:
         - content
         - commentatorInfo
         - createdAt
+        - likesInfo
       properties:
         id:
           type: string
@@ -114,6 +152,38 @@ components:
           type: string
           format: date-time
           example: "2024-01-01T00:00:00.000Z"
+        likesInfo:
+          type: object
+          required:
+            - likesCount
+            - dislikesCount
+            - myStatus
+          properties:
+            likesCount:
+              type: integer
+              minimum: 0
+              description: Total likes on the comment
+              example: 1
+            dislikesCount:
+              type: integer
+              minimum: 0
+              description: Total dislikes on the comment
+              example: 0
+            myStatus:
+              description: The caller's reaction, or None for anonymous callers and users without a reaction
+              allOf:
+                - $ref: "#/components/schemas/CommentReactionStatus"
+    CommentReactionStatus:
+      type: string
+      enum: [None, Like, Dislike]
+      example: Like
+    CommentLikeStatusInput:
+      type: object
+      required:
+        - likeStatus
+      properties:
+        likeStatus:
+          $ref: "#/components/schemas/CommentReactionStatus"
     CommentInput:
       type: object
       required:

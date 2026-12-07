@@ -13,6 +13,7 @@ import {
   commentQueryScheme,
 } from "../modules/comments/middlewares/validation/comments-input-scheme.middleware";
 import { bearerAuthorizationMiddleWare } from "../core/middlewares/auth/bearer-authorization.middleware";
+import { userIdByTokenMiddleWare } from "../core/middlewares/auth/userId-by-token.middleware";
 import { PostsController } from "../modules/posts/controller/posts.controller";
 import { container } from "../composition-root";
 
@@ -32,6 +33,7 @@ postsRouter.get(
 
 postsRouter.get(
   POSTS_ROUTER.COMMENTS_BY_POST_ID,
+  userIdByTokenMiddleWare,
   captureErrorValidation(commentQueryScheme.extend(postParamsScheme("postId").shape)),
   postsController.getCommentsByPostId.bind(postsController),
 );

@@ -1,23 +1,23 @@
 import { NextFunction, Response } from "express";
-import { rateLimitsCollection } from "../../../db/collections";
 import { RateLimitDBModel } from "../../../modules/rateLimits/types/rateLimit-db";
 import { collectMetaRequest } from "../../helpers/collect-meta-request.helper";
 import { sendError } from "../../utils/formatters/result/send-result.formatter";
 import { HttpStatus } from "../../types/http-statuses.type";
 import { ERROR_MESSAGES } from "../../consts/message/error.message.const";
 import { SanitizedRequest } from "../../types/express.type";
+import { RateLimitModel } from "../../../modules/rateLimits/domain/rateLimits.domain";
 
 export const rateLimitMiddleware = async (
   req: SanitizedRequest<Record<string, unknown>>,
   res: Response,
   next: NextFunction,
 ) => {
-  const { ip, method, originalUrl } = collectMetaRequest(req);
+  const { ip, method, url } = collectMetaRequest(req);
 
-  const totalCount = await rateLimitsCollection.countDocuments({
+  const totalCount = await RateLimitModel.countDocuments({
     ip,
     method,
-    url: originalUrl,
+    url,
     expiresAt: { $gt: new Date() },
   });
 
@@ -34,12 +34,11 @@ export const rateLimitMiddleware = async (
   const rateLimitDbData: RateLimitDBModel = {
     ip,
     method,
-    url: originalUrl,
-    payload: req.validData.body,
+    url,
     expiresAt,
   };
 
-  await rateLimitsCollection.insertOne(rateLimitDbData);
+  await RateLimitModel.create(rateLimitDbData);
 
   next();
 };

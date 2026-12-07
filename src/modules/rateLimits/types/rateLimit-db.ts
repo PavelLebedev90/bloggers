@@ -3,5 +3,4 @@ export type RateLimitDBModel = {
   url: string;
   method: string;
   expiresAt: Date;
-  payload: Record<string, unknown>;
 };

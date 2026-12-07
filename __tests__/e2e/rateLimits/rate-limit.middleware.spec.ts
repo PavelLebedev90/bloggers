@@ -1,7 +1,7 @@
 import { HttpStatus } from "../../../src/core/types/http-statuses.type";
-import { rateLimitsCollection } from "../../../src/db/collections";
 import { setupDbLifecycle } from "../../utils/db/setup-db-lifecycle.util";
 import { login } from "../../utils/auth/crud-auth-test.util";
+import { RateLimitModel } from "../../../src/modules/rateLimits/domain/rateLimits.domain";
 
 describe("Rate limit middleware", () => {
   setupDbLifecycle();
@@ -21,20 +21,19 @@ describe("Rate limit middleware", () => {
     const sixthResponse = await invalidLogin();
 
     expect(sixthResponse.status).toBe(HttpStatus.TooManyRequests);
-    expect(await rateLimitsCollection.countDocuments({})).toBe(5);
+    expect(await RateLimitModel.countDocuments({})).toBe(5);
   });
 
   it("should persist the request metadata and validated payload for allowed attempts", async () => {
     await invalidLogin();
 
-    const [record] = await rateLimitsCollection.find({}).toArray();
+    const [record] = await RateLimitModel.find({}).lean();
 
     expect(record).toEqual(
       expect.objectContaining({
         ip: expect.any(String),
         method: "POST",
         url: expect.stringContaining("/auth/login"),
-        payload: { loginOrEmail: "unknown", password: "password" },
         expiresAt: expect.any(Date),
       }),
     );
@@ -45,7 +44,7 @@ describe("Rate limit middleware", () => {
     for (let attempt = 0; attempt < 5; attempt += 1) {
       await invalidLogin();
     }
-    await rateLimitsCollection.updateMany({}, { $set: { expiresAt: new Date(Date.now() - 1000) } });
+    await RateLimitModel.updateMany({}, { $set: { expiresAt: new Date(Date.now() - 1000) } });
 
     const response = await invalidLogin();
 

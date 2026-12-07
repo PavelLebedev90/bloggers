@@ -7,8 +7,8 @@ import { createUser, deleteUserById, getAllUsers } from "../../utils/users/crud-
 import { collectUserToCreate } from "../../utils/users/collect-user-test.util";
 import { setupDbLifecycle } from "../../utils/db/setup-db-lifecycle.util";
 import { UserOutputModel } from "../../../src/modules/users/types/users-output.type";
-import { usersCollection } from "../../../src/db/collections";
 import { login } from "../../utils/auth/crud-auth-test.util";
+import { UserModel } from "../../../src/modules/users/domain/users.domain";
 
 describe("Users CRUD", () => {
   setupDbLifecycle();
@@ -68,7 +68,7 @@ describe("Users CRUD", () => {
       const userData = collectUserToCreate();
       await createUser(userData).expect(HttpStatus.Created);
 
-      const createdUser = await usersCollection.findOne({ login: userData.login });
+      const createdUser = await UserModel.findOne({ login: userData.login });
       expect(createdUser?.emailConfirmationIsConfirmed).toBe(true);
       expect(createdUser?.emailConfirmationCode).toBeNull();
 

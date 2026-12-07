@@ -110,7 +110,9 @@ paths:
     get:
       summary: Get a paginated list of comments for a post
       tags: [Posts]
-      security: []
+      security:
+        - {}
+        - BearerAuth: []
       parameters:
         - in: path
           name: postId

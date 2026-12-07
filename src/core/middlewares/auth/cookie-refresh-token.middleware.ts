@@ -2,7 +2,7 @@ import { NextFunction, Request, Response } from "express";
 import { JWTAdapter, JWTType } from "../../adapters/jwt.adapter";
 import { failUnauthorized } from "../../utils/formatters/result/send-result.formatter";
 import { cookieEnv } from "../../config/cookie.config";
-import { securityDevicesCollection } from "../../../db/collections";
+import { SecurityDeviceModel } from "../../../modules/securityDevices/domain/securityDevices.domain";
 
 export const cookieRefreshTokenMiddleWare = async (
   req: Request,
@@ -16,10 +16,10 @@ export const cookieRefreshTokenMiddleWare = async (
   try {
     const payload = await JWTAdapter.getPayloadByToken(refreshCookie, JWTType.REFRESH);
 
-    const session = await securityDevicesCollection.findOne({
+    const session = await SecurityDeviceModel.findOne({
       deviceId: payload.deviceId,
       userId: payload.userId,
-    });
+    }).lean();
 
     if (!session) {
       return failUnauthorized(res);

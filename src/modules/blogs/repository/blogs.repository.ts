@@ -1,24 +1,25 @@
 import { injectable } from "inversify";
-import { blogsCollection } from "../../../db/collections";
+import { BlogModel } from "../domain/blogs.domain";
 import { BlogDBModel } from "../types/blogs-db.type";
-import { InsertOneResult, ObjectId } from "mongodb";
 @injectable()
 export class BlogsRepository {
   async getBlog(blogId: string) {
-    return await blogsCollection.findOne({ _id: new ObjectId(blogId) });
+    return await BlogModel.findById(blogId).lean();
   }
-  async createBlog(bodyBlog: BlogDBModel): Promise<InsertOneResult<BlogDBModel>> {
-    return await blogsCollection.insertOne(bodyBlog);
+  async createBlog(bodyBlog: BlogDBModel): Promise<string> {
+    const blog = await BlogModel.create(bodyBlog);
+    return blog._id.toString();
   }
   async updateBlog(blogId: string, bodyBlog: Omit<BlogDBModel, "createdAt" | "isMembership">) {
-    const result = await blogsCollection.updateOne(
-      { _id: new ObjectId(blogId) },
+    const result = await BlogModel.updateOne(
+      { _id: blogId },
       { $set: bodyBlog },
+      { runValidators: true },
     );
     return result.matchedCount === 1;
   }
   async deleteBlog(blogId: string) {
-    const result = await blogsCollection.deleteOne({ _id: new ObjectId(blogId) });
+    const result = await BlogModel.deleteOne({ _id: blogId });
     return result.deletedCount === 1;
   }
 }

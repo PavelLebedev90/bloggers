@@ -8,7 +8,7 @@ import {
 } from "../../../core/utils/formatters/result/result.formatter";
 import { Result, ResultErrorStatus, ResultSuccessStatus } from "../../../core/types/result.type";
 import { ERROR_MESSAGES } from "../../../core/consts/message/error.message.const";
-import { inject, injectable, LazyServiceIdentifier } from "inversify";
+import { inject, injectable } from "inversify";
 import { PostDBModel } from "../types/posts-db.type";
 import { WithId } from "mongodb";
 import { BlogsService } from "../../blogs/service/blogs.service";
@@ -16,7 +16,7 @@ import { BlogsService } from "../../blogs/service/blogs.service";
 export class PostsService {
   constructor(
     @inject(PostsRepository) protected postsRepository: PostsRepository,
-    @inject(new LazyServiceIdentifier(() => BlogsService)) protected blogsService: BlogsService,
+    @inject(BlogsService) protected blogsService: BlogsService,
   ) {}
   async getPost(postId: string): Promise<Result<WithId<PostDBModel>>> {
     const post = await this.postsRepository.getPost(postId);
@@ -38,13 +38,13 @@ export class PostsService {
     }
     const post = postToDBMapper(bodyPost, blog.data);
 
-    const { insertedId } = await this.postsRepository.createPost({
+    const postId = await this.postsRepository.createPost({
       ...post,
       createdAt: new Date(),
     });
     return okResult({
       status: ResultSuccessStatus.Created,
-      data: insertedId.toString(),
+      data: postId,
     });
   }
   async updatePost(postId: string, bodyPost: PostInputModel): Promise<Result<true>> {

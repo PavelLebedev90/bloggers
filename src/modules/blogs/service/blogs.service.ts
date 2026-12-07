@@ -12,10 +12,7 @@ import {
 import { inject, injectable } from "inversify";
 @injectable()
 export class BlogsService {
-  constructor(
-    //TODO
-    @inject(BlogsRepository) protected blogsRepository: BlogsRepository,
-  ) {}
+  constructor(@inject(BlogsRepository) protected blogsRepository: BlogsRepository) {}
 
   async getBlog(blogId: string): Promise<Result<WithId<BlogDBModel>>> {
     const blog = await this.blogsRepository.getBlog(blogId);
@@ -29,10 +26,10 @@ export class BlogsService {
     return okResult({ status: ResultSuccessStatus.Ok, data: blog });
   }
   async createBlog(bodyBlog: BlogDBModel): Promise<SuccessResult<string>> {
-    const { insertedId } = await this.blogsRepository.createBlog(bodyBlog);
+    const blogId = await this.blogsRepository.createBlog(bodyBlog);
     return okResult({
       status: ResultSuccessStatus.Created,
-      data: insertedId.toString(),
+      data: blogId,
     });
   }
   async updateBlog(

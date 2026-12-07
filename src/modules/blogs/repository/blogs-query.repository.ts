@@ -1,6 +1,5 @@
-import { blogsCollection } from "../../../db/collections";
 import { BlogDBModel } from "../types/blogs-db.type";
-import { Filter, ObjectId } from "mongodb";
+import { Filter } from "mongodb";
 import { BlogQueryInputModel } from "../types/blogs-query-input.type";
 import { PostQueryInputModel } from "../../posts/types/posts-query-input.type";
 import { PostsQueryRepository } from "../../posts/repository/posts-query.repository";
@@ -15,6 +14,7 @@ import { BlogOutputModel } from "../types/blogs-output.type";
 import { blogsToOutputMapper, blogToOutputMapper } from "../mappers/blog-to-output.mapper";
 import { PostOutputModel } from "../../posts/types/posts-output.type";
 import { inject, injectable } from "inversify";
+import { BlogModel } from "../domain/blogs.domain";
 @injectable()
 export class BlogsQueryRepository {
   constructor(@inject(PostsQueryRepository) protected postsQueryRepository: PostsQueryRepository) {}
@@ -27,15 +27,12 @@ export class BlogsQueryRepository {
     if (query.searchNameTerm) {
       filter.name = { $regex: query.searchNameTerm, $options: "i" };
     }
-    const [items, totalCount] = await Promise.all([
-      blogsCollection
-        .find(filter)
-        .sort(query.sortBy, query.sortDirection)
-        .skip(skip)
-        .limit(query.pageSize)
-        .toArray(),
-      blogsCollection.countDocuments(filter),
-    ]);
+    const [items, totalCount] = await BlogModel.findAndCount(filter, null, {
+      sort: { [query.sortBy]: query.sortDirection },
+      skip,
+      limit: query.pageSize,
+      lean: true,
+    });
 
     return okResult({
       data: { items: blogsToOutputMapper(items), totalCount },
@@ -43,7 +40,7 @@ export class BlogsQueryRepository {
     });
   }
   async getBlog(blogId: string): Promise<Result<BlogOutputModel>> {
-    const blog = await blogsCollection.findOne({ _id: new ObjectId(blogId) });
+    const blog = await BlogModel.findById(blogId).lean();
 
     if (!blog) {
       return failResult({
@@ -54,7 +51,7 @@ export class BlogsQueryRepository {
     return okResult({ data: blogToOutputMapper(blog), status: ResultSuccessStatus.Ok });
   }
   async getAllPostsByBlogId(
-    query: Required<PostQueryInputModel>,
+    query: PostQueryInputModel & { blogId: string },
   ): Promise<Result<{ items: PostOutputModel[]; totalCount: number }>> {
     const result = await this.getBlog(query.blogId);
     if (isError(result)) {

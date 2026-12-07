@@ -24,6 +24,10 @@ import { SecurityDevicesController } from "./modules/securityDevices/controller/
 import { CommentsController } from "./modules/comments/controller/comments.controller";
 import { PostsController } from "./modules/posts/controller/posts.controller";
 import { BlogsController } from "./modules/blogs/controller/blogs.controller";
+import { CommentReactionService } from "./modules/likes/comment-reaction/service/comment-reaction.service";
+import { CommentReactionRepository } from "./modules/likes/comment-reaction/repository/comment-reaction.repository";
+import { UserReactionRepository } from "./modules/likes/user-reaction/repository/user-reaction.repository";
+import { UserReactionService } from "./modules/likes/user-reaction/service/user-reaction.service";
 
 export const container = new Container();
 
@@ -54,6 +58,12 @@ container.bind(CommentsQueryRepository).to(CommentsQueryRepository);
 container.bind(CommentsRepository).to(CommentsRepository);
 container.bind(CommentsService).to(CommentsService);
 container.bind(CommentsController).to(CommentsController);
+
+container.bind(CommentReactionRepository).to(CommentReactionRepository);
+container.bind(CommentReactionService).to(CommentReactionService);
+
+container.bind(UserReactionRepository).to(UserReactionRepository);
+container.bind(UserReactionService).to(UserReactionService);
 
 container.bind(TestingRepository).to(TestingRepository);
 container.bind(TestingController).to(TestingController);

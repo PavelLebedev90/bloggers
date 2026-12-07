@@ -41,10 +41,10 @@ export class SecurityDevicesService {
     });
   }
   async createSession(session: SecurityDeviceDBModel): Promise<SuccessResult<string>> {
-    const { insertedId } = await this.securityDevicesRepository.createSession(session);
+    const sessionId = await this.securityDevicesRepository.createSession(session);
     return okResult({
       status: ResultSuccessStatus.Created,
-      data: insertedId.toString(),
+      data: sessionId,
     });
   }
   async updateSession(session: SecurityDeviceDBModel): Promise<SuccessResult<boolean>> {
@@ -108,7 +108,7 @@ export class SecurityDevicesService {
       userId: meta.userId,
       deviceId: meta.deviceId,
       ip: meta.ip,
-      title: meta.userAgent,
+      title: meta.userAgent.trim() || "Unknown device",
       issuedAt: new Date(),
     };
   }

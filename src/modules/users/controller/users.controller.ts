@@ -15,8 +15,8 @@ import { UserQueryInputModel } from "../types/users-query-input.type";
 @injectable()
 export class UsersController {
   constructor(
-    @inject(UsersService) private usersService: UsersService,
-    @inject(UsersQueryRepository) private usersQueryRepository: UsersQueryRepository,
+    @inject(UsersService) protected usersService: UsersService,
+    @inject(UsersQueryRepository) protected usersQueryRepository: UsersQueryRepository,
   ) {}
   async createUser(
     req: SanitizedRequest<UserInputModel>,

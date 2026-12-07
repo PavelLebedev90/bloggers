@@ -1,7 +1,6 @@
 import { ObjectId } from "mongodb";
 import { HttpStatus } from "../../../src/core/types/http-statuses.type";
 import { SECURITY_DEVICES_ROUTER_PATH } from "../../../src/modules/securityDevices/const/securityDevices-router-path.const";
-import { securityDevicesCollection } from "../../../src/db/collections";
 import {
   extractRefreshCookie,
   login,
@@ -17,6 +16,7 @@ import {
   extractDeviceId,
   getSecurityDevices,
 } from "../../utils/securityDevices/crud-securityDevices-test.util";
+import { SecurityDeviceModel } from "../../../src/modules/securityDevices/domain/securityDevices.domain";
 
 describe("Security devices CRUD", () => {
   setupDbLifecycle();
@@ -129,16 +129,14 @@ describe("Security devices CRUD", () => {
     it("should delete a device belonging to the current user", async () => {
       const { user, cookie } = await createLoggedInUser();
       const otherCookie = await createAnotherSession(user);
-      const sessions = await securityDevicesCollection.find({}).toArray();
+      const sessions = await SecurityDeviceModel.find({}).lean();
       const targetDevice = sessions.find((session) => session.deviceId !== extractDeviceId(cookie));
 
       expect(targetDevice).toBeDefined();
       const response = await deleteSecurityDevice(targetDevice!.deviceId, cookie);
 
       expect(response.status).toBe(HttpStatus.NoContent);
-      expect(await securityDevicesCollection.countDocuments({ userId: targetDevice!.userId })).toBe(
-        1,
-      );
+      expect(await SecurityDeviceModel.countDocuments({ userId: targetDevice!.userId })).toBe(1);
       const devicesResponse = await getSecurityDevices(cookie);
       expect(
         devicesResponse.body.map((device: { deviceId: string }) => device.deviceId),
@@ -149,9 +147,9 @@ describe("Security devices CRUD", () => {
     it("should return 403 when deleting another user's device", async () => {
       const first = await createLoggedInUser("user1", "user1@example.com");
       await createLoggedInUser("user2", "user2@example.com");
-      const targetUser = await securityDevicesCollection.findOne({
+      const targetUser = await SecurityDeviceModel.findOne({
         deviceId: { $ne: extractDeviceId(first.cookie) },
-      });
+      }).lean();
 
       expect(targetUser).toBeDefined();
       const response = await deleteSecurityDevice(targetUser!.deviceId, first.cookie);
