@@ -12,6 +12,7 @@ import {
 } from "../../utils/comments/crud-comment-test.util";
 import { createAuthorizedUser } from "../../utils/auth/create-authorized-user.util";
 import { setupDbLifecycle } from "../../utils/db/setup-db-lifecycle.util";
+import { ReactionStatus } from "../../../src/core/types/reaction-status.type";
 
 const createPostFixture = async (): Promise<string> => {
   const blog = await createBlog(collectBlogToCreate()).expect(HttpStatus.Created);
@@ -46,6 +47,11 @@ describe("POST /posts/:postId/comments", () => {
         userLogin,
       },
       createdAt: expect.any(String),
+      likesInfo: {
+        dislikesCount: 0,
+        likesCount: 0,
+        myStatus: ReactionStatus.None,
+      },
     });
   });
 

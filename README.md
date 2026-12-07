@@ -28,11 +28,28 @@ pnpm install
 
 ### 2. Настроить переменные окружения
 
-Скопировать `.env.example` в `.env` и заполнить значения:
+Из корня проекта создайте `.env` из шаблона. Команда генерирует пароль Basic Auth и отдельные секреты для хеширования паролей, JWT и JWE. Существующий `.env` защищён от перезаписи.
 
 ```bash
-cp .env.example .env
+node <<'NODE'
+const { randomBytes } = require('node:crypto');
+const { readFileSync, writeFileSync } = require('node:fs');
+
+const secrets = {
+  AUTH_PASSWORD: randomBytes(24).toString('base64url'),
+  PEPPER: randomBytes(32).toString('hex'),
+  JWT_SECRET: randomBytes(32).toString('base64url'),
+  JWE_KEYS: `${new Date().toISOString().slice(0, 7)}:${randomBytes(32).toString('base64url')}`,
+};
+const config = readFileSync('.env.example', 'utf8').replace(
+  /^(AUTH_PASSWORD|PEPPER|JWT_SECRET|JWE_KEYS)=$/gm,
+  (_, name) => `${name}=${secrets[name]}`,
+);
+writeFileSync('.env', config, { flag: 'wx', mode: 0o600 });
+NODE
 ```
+
+Для отправки писем укажите данные своего SMTP-сервера в `.env`. Значений из шаблона достаточно для запуска сервера и проверки маршрутов без отправки писем.
 
 | Переменная                                | Назначение                                                                                                                       |
 | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |

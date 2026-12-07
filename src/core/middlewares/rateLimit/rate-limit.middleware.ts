@@ -12,12 +12,12 @@ export const rateLimitMiddleware = async (
   res: Response,
   next: NextFunction,
 ) => {
-  const { ip, method, originalUrl } = collectMetaRequest(req);
+  const { ip, method, url } = collectMetaRequest(req);
 
   const totalCount = await RateLimitModel.countDocuments({
     ip,
     method,
-    url: originalUrl,
+    url,
     expiresAt: { $gt: new Date() },
   });
 
@@ -34,11 +34,11 @@ export const rateLimitMiddleware = async (
   const rateLimitDbData: RateLimitDBModel = {
     ip,
     method,
-    url: originalUrl,
+    url,
     expiresAt,
   };
 
-  await RateLimitModel.insertOne(rateLimitDbData);
+  await RateLimitModel.create(rateLimitDbData);
 
   next();
 };

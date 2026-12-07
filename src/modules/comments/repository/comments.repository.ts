@@ -14,7 +14,7 @@ export class CommentsRepository {
     return comment;
   }
   async createComment(bodyComment: CommentDBModel) {
-    const comment = await CommentModel.insertOne(bodyComment);
+    const comment = await CommentModel.create(bodyComment);
     return comment._id.toString();
   }
   async updateComment(commentId: string, bodyComment: CommentInputModel) {

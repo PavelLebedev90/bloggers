@@ -10,7 +10,7 @@ export class SecurityDevicesRepository {
     return await SecurityDeviceModel.findOne({ deviceId }).lean();
   }
   async createSession(session: SecurityDeviceDBModel) {
-    const securityDevice = await SecurityDeviceModel.insertOne(session);
+    const securityDevice = await SecurityDeviceModel.create(session);
     return securityDevice._id.toString();
   }
   async updateSession(session: SecurityDeviceDBModel) {

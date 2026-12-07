@@ -9,7 +9,7 @@ export class UserReactionRepository {
     return await UserReactionModel.findOne({ userId, reactionId }).lean();
   }
   async createUserReaction(bodyUserReaction: UserReactionDBModel) {
-    const reaction = await UserReactionModel.insertOne(bodyUserReaction);
+    const reaction = await UserReactionModel.create(bodyUserReaction);
     return reaction._id.toString();
   }
   async updateUserReaction(userReactionId: string, reactionStatus: ReactionStatus) {

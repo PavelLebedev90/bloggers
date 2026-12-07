@@ -32,7 +32,7 @@ export class UsersRepository {
     }).lean();
   }
   async createUser(bodyUser: UserDBModel) {
-    const user = await UserModel.insertOne(bodyUser);
+    const user = await UserModel.create(bodyUser);
     return user._id.toString();
   }
   async updateUser<T extends keyof UserDBModel = "createdAt" | "passwordHash">(

@@ -8,7 +8,7 @@ export class CommentReactionRepository {
     return await CommentReactionModel.findOne({ commentId }).lean();
   }
   async createCommentReaction(bodyCommentReaction: CommentReactionDBModel) {
-    const like = await CommentReactionModel.insertOne(bodyCommentReaction);
+    const like = await CommentReactionModel.create(bodyCommentReaction);
     return like._id.toString();
   }
   async updateCommentReaction(

@@ -112,7 +112,7 @@ export class CommentsService {
 
     if (!commentReaction) {
       const commentReactionBody: CommentReactionDBModel = {
-        commentId,
+        commentId: result.data._id.toString(),
         dislikesCount: bodyComment.likeStatus === ReactionStatus.Dislike ? 1 : 0,
         likesCount: bodyComment.likeStatus === ReactionStatus.Like ? 1 : 0,
       };
