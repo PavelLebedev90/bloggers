@@ -52,26 +52,26 @@ export const getPostReactionsAggregate = (userId?: string) => {
           preserveNullAndEmptyArrays: true,
         },
       },
-      {
-        $lookup: {
-          from: UserReactionModel.collection.name,
-          let: {
-            targetPostReactionIdStr: { $toString: "$postReaction._id" },
-          },
-          pipeline: [
-            {
-              $match: {
-                reactionStatus: ReactionStatus.Like,
-                $expr: { $eq: ["$reactionId", "$$targetPostReactionIdStr"] },
-              },
-            },
-            { $sort: { addedAt: -1 } },
-            { $limit: 3 },
-          ],
-          as: "newestLikes",
-        },
-      },
     );
   }
+  pipeline.push({
+    $lookup: {
+      from: UserReactionModel.collection.name,
+      let: {
+        targetPostReactionIdStr: { $toString: "$postReaction._id" },
+      },
+      pipeline: [
+        {
+          $match: {
+            reactionStatus: ReactionStatus.Like,
+            $expr: { $eq: ["$reactionId", "$$targetPostReactionIdStr"] },
+          },
+        },
+        { $sort: { addedAt: -1 } },
+        { $limit: 3 },
+      ],
+      as: "newestLikes",
+    },
+  });
   return pipeline;
 };

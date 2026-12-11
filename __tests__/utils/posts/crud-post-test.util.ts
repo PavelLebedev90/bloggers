@@ -14,6 +14,17 @@ export const createPost = (post: PostInputModelTestDto): Test => {
 export const getPostById = (id: string): Test => {
   return request(app).get(`${POSTS_ROUTER_PATH}/${id}`);
 };
+export const updatePostLikeStatus = (
+  postId: string,
+  body: { likeStatus?: unknown },
+  accessToken?: string,
+): Test => {
+  const test = request(app).put(`${POSTS_ROUTER_PATH}/${postId}/like-status`);
+  if (accessToken) {
+    test.set("Authorization", `Bearer ${accessToken}`);
+  }
+  return test.send(body);
+};
 export const updatePostById = (id: string, post: PostInputModelTestDto): Test => {
   return requestWithAuthHeader(app).put(`${POSTS_ROUTER_PATH}/${id}`).send(post);
 };

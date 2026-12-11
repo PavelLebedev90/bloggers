@@ -1,5 +1,6 @@
 import request from "supertest";
 import { HttpStatus } from "../../../src/core/types/http-statuses.type";
+import { ReactionStatus } from "../../../src/core/types/reaction-status.type";
 import { app } from "../../consts/express.const";
 import { POSTS_ROUTER_PATH } from "../../../src/modules/posts/const/posts-router-path.const";
 import { PostOutputModel } from "../../../src/modules/posts/types/posts-output.type";
@@ -39,6 +40,12 @@ describe("Posts CRUD", () => {
       blogName: blog.body.name,
       content: post.body.content,
       shortDescription: post.body.shortDescription,
+      extendedLikesInfo: {
+        likesCount: 0,
+        dislikesCount: 0,
+        myStatus: ReactionStatus.None,
+        newestLikes: [],
+      },
     });
   });
 
