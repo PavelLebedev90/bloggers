@@ -1,19 +1,19 @@
 import { ReactionStatus } from "../../../core/types/reaction-status.type";
-import { CommentReactionDBModel } from "../comment-reaction/types/comment-reaction-db.type";
+import { LikeDbModel } from "../types/like.type";
 import { UserReactionDBModel } from "../user-reaction/types/user-reaction-db.type";
 
 export const collectReaction = ({
-  commentReaction,
+  entityReaction,
   userReaction,
   inputReaction,
 }: {
-  commentReaction: CommentReactionDBModel;
+  entityReaction: LikeDbModel;
   userReaction: UserReactionDBModel | undefined;
   inputReaction: ReactionStatus;
 }) => {
   const result = {
-    [ReactionStatus.Like]: commentReaction.likesCount,
-    [ReactionStatus.Dislike]: commentReaction.dislikesCount,
+    [ReactionStatus.Like]: entityReaction.likesCount,
+    [ReactionStatus.Dislike]: entityReaction.dislikesCount,
     [ReactionStatus.None]: 0,
   };
   if (!userReaction) {

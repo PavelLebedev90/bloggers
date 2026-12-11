@@ -4,4 +4,6 @@ export type UserReactionDBModel = {
   userId: string;
   reactionId: string;
   reactionStatus: ReactionStatus;
+  addedAt: Date;
+  login: string;
 };

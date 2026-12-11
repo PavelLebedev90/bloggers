@@ -16,7 +16,7 @@ import { JWTUserInfo } from "../../../core/adapters/jwt.adapter";
 import { ValidationErrorMessages } from "../../../core/types/validation-error.type";
 import { CommentsService } from "../../comments/service/comments.service";
 import { PostsService } from "../service/posts.service";
-import { PostInputModel } from "../types/posts-input.type";
+import { PostInputModel, PostLikeInputModel } from "../types/posts-input.type";
 
 @injectable()
 export class PostsController {
@@ -31,10 +31,13 @@ export class PostsController {
     protected commentsService: CommentsService,
   ) {}
   async getAllPosts(
-    req: SanitizedRequest<unknown, PostQueryInputModel>,
+    req: SanitizedRequest<unknown, PostQueryInputModel, unknown, unknown, { userId?: string }>,
     res: Response<PostOutputModelWithMeta>,
   ) {
-    const result = await this.postsQueryRepository.getAll(req.validData.query);
+    const result = await this.postsQueryRepository.getAll(
+      req.validData.query,
+      req.userSession.userId,
+    );
     sendResult({
       res,
       result,
@@ -48,10 +51,13 @@ export class PostsController {
     });
   }
   async getPost(
-    req: SanitizedRequest<unknown, unknown, { id: string }>,
+    req: SanitizedRequest<unknown, unknown, { id: string }, unknown, { userId?: string }>,
     res: Response<PostOutputModel>,
   ) {
-    const result = await this.postsQueryRepository.getPost(req.validData.params.id);
+    const result = await this.postsQueryRepository.getPost(
+      req.validData.params.id,
+      req.userSession.userId,
+    );
     sendResult({ res, result });
   }
   async createPost(
@@ -137,6 +143,17 @@ export class PostsController {
     res: Response<PostOutputModel | ValidationErrorMessages>,
   ) {
     const result = await this.postsService.updatePost(req.validData.params.id, req.validData.body);
+    sendResult({ res, result });
+  }
+  async updatePostLikeStatus(
+    req: SanitizedRequest<PostLikeInputModel, unknown, { postId: string }, unknown, JWTUserInfo>,
+    res: Response<undefined | ValidationErrorMessages>,
+  ) {
+    const result = await this.postsService.updatePostLikeStatus(
+      req.userSession.userId,
+      req.validData.params.postId,
+      req.validData.body,
+    );
     sendResult({ res, result });
   }
   async deletePost(

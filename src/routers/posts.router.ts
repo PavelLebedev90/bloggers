@@ -6,6 +6,7 @@ import {
   postCreateSchemeWithBlogId,
   postParamsScheme,
   postQueryScheme,
+  postUpdateLikeStatusScheme,
   postUpdateScheme,
 } from "../modules/posts/middlewares/validation/posts-input-scheme.middleware";
 import {
@@ -22,11 +23,13 @@ const postsController = container.get(PostsController);
 
 postsRouter.get(
   POSTS_ROUTER.BASE,
+  userIdByTokenMiddleWare,
   captureErrorValidation(postQueryScheme),
   postsController.getAllPosts.bind(postsController),
 );
 postsRouter.get(
   POSTS_ROUTER.BY_ID,
+  userIdByTokenMiddleWare,
   captureErrorValidation(postParamsScheme("id")),
   postsController.getPost.bind(postsController),
 );
@@ -44,6 +47,13 @@ postsRouter.post(
   postsController.createCommentByPostId.bind(postsController),
 );
 
+postsRouter.put(
+  POSTS_ROUTER.LIKE_STATUS,
+  bearerAuthorizationMiddleWare,
+  captureErrorValidation(postUpdateLikeStatusScheme.extend(postParamsScheme("postId").shape)),
+  postsController.updatePostLikeStatus.bind(postsController),
+);
+
 postsRouter.use(baseAuthorizationMiddleWare);
 postsRouter.post(
   POSTS_ROUTER.BASE,
@@ -55,6 +65,7 @@ postsRouter.put(
   captureErrorValidation(postUpdateScheme.extend(postParamsScheme("id").shape)),
   postsController.updatePost.bind(postsController),
 );
+
 postsRouter.delete(
   POSTS_ROUTER.BY_ID,
   captureErrorValidation(postParamsScheme("id")),

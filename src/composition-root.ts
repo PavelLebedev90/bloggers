@@ -28,6 +28,8 @@ import { CommentReactionService } from "./modules/likes/comment-reaction/service
 import { CommentReactionRepository } from "./modules/likes/comment-reaction/repository/comment-reaction.repository";
 import { UserReactionRepository } from "./modules/likes/user-reaction/repository/user-reaction.repository";
 import { UserReactionService } from "./modules/likes/user-reaction/service/user-reaction.service";
+import { PostReactionService } from "./modules/likes/post-reaction/service/post-reaction.service";
+import { PostReactionRepository } from "./modules/likes/post-reaction/repository/post-reaction.repository";
 
 export const container = new Container();
 
@@ -61,6 +63,9 @@ container.bind(CommentsController).to(CommentsController);
 
 container.bind(CommentReactionRepository).to(CommentReactionRepository);
 container.bind(CommentReactionService).to(CommentReactionService);
+
+container.bind(PostReactionRepository).to(PostReactionRepository);
+container.bind(PostReactionService).to(PostReactionService);
 
 container.bind(UserReactionRepository).to(UserReactionRepository);
 container.bind(UserReactionService).to(UserReactionService);

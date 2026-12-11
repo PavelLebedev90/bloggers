@@ -52,11 +52,12 @@ export class BlogsQueryRepository {
   }
   async getAllPostsByBlogId(
     query: PostQueryInputModel & { blogId: string },
+    userId?: string,
   ): Promise<Result<{ items: PostOutputModel[]; totalCount: number }>> {
     const result = await this.getBlog(query.blogId);
     if (isError(result)) {
       return result;
     }
-    return await this.postsQueryRepository.getAll(query);
+    return await this.postsQueryRepository.getAll(query, userId);
   }
 }

@@ -1,11 +1,13 @@
-import { ObjectId, WithId } from "mongodb";
-import { PostDBModel } from "../types/posts-db.type";
+import { ObjectId } from "mongodb";
+import { PostDBModel, PostWithReactions } from "../types/posts-db.type";
 import { injectable } from "inversify";
 import { PostModel } from "../domain/posts.domain";
+import { getPostAggregate } from "../helpers/aggregate/get-post.aggregate";
 @injectable()
 export class PostsRepository {
-  async getPost(postId: string): Promise<WithId<PostDBModel> | null> {
-    const post = await PostModel.findById(postId).lean();
+  async getPost(postId: string, userId?: string): Promise<PostWithReactions | undefined> {
+    const pipeline = getPostAggregate(postId, userId);
+    const [post] = await PostModel.aggregate<PostWithReactions>(pipeline);
     return post;
   }
   async createPost(bodyPost: PostDBModel): Promise<string> {

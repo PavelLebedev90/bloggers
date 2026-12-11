@@ -1,5 +1,6 @@
 import { PaginationMetaView } from "../../../core/types/query.type";
 import { ReactionStatus } from "../../../core/types/reaction-status.type";
+import { LikeDbModel } from "../../likes/types/like.type";
 
 export type CommentOutputModel = {
   id: string;
@@ -8,9 +9,7 @@ export type CommentOutputModel = {
     userId: string;
     userLogin: string;
   };
-  likesInfo: {
-    likesCount: number;
-    dislikesCount: number;
+  likesInfo: LikeDbModel & {
     myStatus: ReactionStatus;
   };
   createdAt: Date;

@@ -109,7 +109,10 @@ export class CommentsService {
       return result;
     }
     const commentReaction = result.data.commentReaction;
-
+    const user = await this.usersService.getUser(userId);
+    if (isError(user)) {
+      return user;
+    }
     if (!commentReaction) {
       const commentReactionBody: CommentReactionDBModel = {
         commentId: result.data._id.toString(),
@@ -121,9 +124,11 @@ export class CommentsService {
         await this.commentReactionService.createCommentReaction(commentReactionBody);
 
       const userReactionBody: UserReactionDBModel = {
-        userId,
+        userId: user.data._id.toString(),
         reactionId: commentReactionId.data,
         reactionStatus: bodyComment.likeStatus,
+        addedAt: new Date(),
+        login: user.data.login,
       };
 
       await this.userReactionService.createUserReaction(userReactionBody);
@@ -137,7 +142,7 @@ export class CommentsService {
     const userReaction = result.data.userReaction;
 
     const commentReactionBody: Omit<CommentReactionDBModel, "commentId"> = collectReaction({
-      commentReaction,
+      entityReaction: commentReaction,
       userReaction,
       inputReaction: bodyComment.likeStatus,
     });
@@ -149,8 +154,10 @@ export class CommentsService {
     if (!userReaction) {
       await this.userReactionService.createUserReaction({
         reactionId: commentReaction._id.toString(),
-        userId,
+        userId: user.data._id.toString(),
         reactionStatus: bodyComment.likeStatus,
+        addedAt: new Date(),
+        login: user.data.login,
       });
     } else {
       await this.userReactionService.updateUserReaction(
