@@ -8,15 +8,15 @@ import { collectPostToCreate } from "../../utils/posts/collect-post-test.util";
 import { createPost } from "../../utils/posts/crud-post-test.util";
 import { collectCommentToCreate } from "../../utils/comments/collect-comment-test.util";
 import { createCommentByPostId } from "../../utils/comments/crud-comment-test.util";
-import { smtpAdapter } from "../../../src/core/adapters/smtp.adapter";
 
 jest.mock("../../../src/core/adapters/smtp.adapter", () => ({
-  smtpAdapter: {
-    sendMail: jest.fn(),
-  },
+  SmtpAdapter: jest.fn().mockImplementation(() => {
+    mockedSendEmail = jest.fn();
+    return { sendMail: mockedSendEmail };
+  }),
 }));
 
-const mockedSendEmail = smtpAdapter.sendMail as jest.Mock;
+var mockedSendEmail: jest.Mock;
 
 describe("Bearer auth requires a confirmed email", () => {
   setupDbLifecycle();

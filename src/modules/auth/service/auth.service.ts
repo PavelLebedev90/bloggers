@@ -11,11 +11,9 @@ import {
 } from "../../../core/utils/formatters/result/result.formatter";
 import { JWEAdapter, JWEType } from "../../../core/adapters/jwe.adapter";
 import { UsersService } from "../../users/service/users.service";
-import { hashAdapter } from "../../../core/adapters/hash.adapter";
 import { UserInputModel } from "../../users/types/users-input.type";
 import { userEmailConfirmationToDBMapper } from "../../users/mappers/user-email-confirmation.mapper";
 import { Result, ResultErrorStatus, ResultSuccessStatus } from "../../../core/types/result.type";
-import { smtpAdapter } from "../../../core/adapters/smtp.adapter";
 import { emailTemplates } from "../../../core/mailer/email-templates";
 import { Tokens } from "../mappers/auth-to-output.mapper";
 import { SecurityDevicesService } from "../../securityDevices/service/securityDevices.service";
@@ -25,6 +23,8 @@ import { randomUUID } from "node:crypto";
 import { userToOutputMapper } from "../../users/mappers/user-to-output.mapper";
 import { MetaRequest } from "../../../core/helpers/collect-meta-request.helper";
 import { inject, injectable } from "inversify";
+import { HashAdapter } from "../../../core/adapters/hash.adapter";
+import { SmtpAdapter } from "../../../core/adapters/smtp.adapter";
 
 enum EmailConfirmationType {
   CODE = "code",
@@ -35,6 +35,10 @@ export class AuthService {
   constructor(
     @inject(UsersService) protected usersService: UsersService,
     @inject(SecurityDevicesService) protected securityDevicesService: SecurityDevicesService,
+    @inject(HashAdapter) protected hashAdapter: HashAdapter,
+    @inject(SmtpAdapter) protected smtpAdapter: SmtpAdapter,
+    @inject(JWEAdapter) protected jweAdapter: JWEAdapter,
+    @inject(JWTAdapter) protected jwtAdapter: JWTAdapter,
   ) {}
   async login(
     bodyAuth: AuthInputModel,
@@ -44,7 +48,7 @@ export class AuthService {
     const result = await this.usersService.getUserByLoginOrEmail(bodyAuth.loginOrEmail);
     if (isSuccess(result)) {
       try {
-        const passwordVerify = await hashAdapter.verify(
+        const passwordVerify = await this.hashAdapter.verify(
           result.data.passwordHash,
           bodyAuth.password,
           {
@@ -133,7 +137,7 @@ export class AuthService {
     const result = await this.usersService.createUser(bodyUser, { isConfirmed: false });
     const emailConfirmationCode = result.data?.emailConfirmationCode;
     if (isSuccess(result) && emailConfirmationCode) {
-      smtpAdapter
+      this.smtpAdapter
         .sendMail({
           to: bodyUser.email,
           ...emailTemplates.registrationConfirmation({
@@ -188,7 +192,7 @@ export class AuthService {
     );
 
     if (isSuccess(updatedResult) && emailConfirmationFields.emailConfirmationCode) {
-      smtpAdapter
+      this.smtpAdapter
         .sendMail({
           to: userResult.data.email,
           ...emailTemplates.registrationConfirmation({
@@ -223,7 +227,7 @@ export class AuthService {
     );
 
     if (isSuccess(updatedResult) && emailConfirmationFields.emailConfirmationCode) {
-      smtpAdapter
+      this.smtpAdapter
         .sendMail({
           to: userResult.data.email,
           ...emailTemplates.passwordRecovery({
@@ -269,14 +273,14 @@ export class AuthService {
   ): Promise<Result<Tokens>> {
     try {
       if (mode === "jwt") {
-        const accessToken = await JWTAdapter.createToken(
+        const accessToken = await this.jwtAdapter.createToken(
           {
             userId: user._id.toString(),
             isEmailConfirmed: user.emailConfirmationIsConfirmed,
           },
           JWTType.ACCESS,
         );
-        const refreshToken = await JWTAdapter.createToken(
+        const refreshToken = await this.jwtAdapter.createToken(
           {
             userId: user._id.toString(),
             deviceId,
@@ -292,14 +296,14 @@ export class AuthService {
           },
         });
       } else {
-        const accessToken = await JWEAdapter.encryptSession(
+        const accessToken = await this.jweAdapter.encryptSession(
           {
             user: userToOutputMapper(user),
             sub: user._id.toString(),
           },
           JWEType.ACCESS,
         );
-        const refreshToken = await JWEAdapter.encryptSession(
+        const refreshToken = await this.jweAdapter.encryptSession(
           {
             user: userToOutputMapper(user),
             sub: user._id.toString(),

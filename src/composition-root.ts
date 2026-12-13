@@ -30,6 +30,10 @@ import { UserReactionRepository } from "./modules/likes/user-reaction/repository
 import { UserReactionService } from "./modules/likes/user-reaction/service/user-reaction.service";
 import { PostReactionService } from "./modules/likes/post-reaction/service/post-reaction.service";
 import { PostReactionRepository } from "./modules/likes/post-reaction/repository/post-reaction.repository";
+import { HashAdapter } from "./core/adapters/hash.adapter";
+import { JWEAdapter } from "./core/adapters/jwe.adapter";
+import { JWTAdapter } from "./core/adapters/jwt.adapter";
+import { SmtpAdapter } from "./core/adapters/smtp.adapter";
 
 export const container = new Container();
 
@@ -72,3 +76,9 @@ container.bind(UserReactionService).to(UserReactionService);
 
 container.bind(TestingRepository).to(TestingRepository);
 container.bind(TestingController).to(TestingController);
+
+//adapters
+container.bind(HashAdapter).toSelf();
+container.bind(JWEAdapter).toSelf();
+container.bind(JWTAdapter).toSelf();
+container.bind(SmtpAdapter).toSelf();

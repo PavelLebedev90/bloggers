@@ -23,10 +23,11 @@ export async function bearerJWEAuthorizationMiddleWare(
   }
 
   try {
-    const { payload, kidStatus } = await JWEAdapter.decryptSession(token, JWEType.ACCESS);
+    const jweAdapter = new JWEAdapter();
+    const { payload, kidStatus } = await jweAdapter.decryptSession(token, JWEType.ACCESS);
 
     if (kidStatus === "deprecated") {
-      const freshToken = await JWEAdapter.reencrypt(payload, JWEType.ACCESS);
+      const freshToken = await jweAdapter.reencrypt(payload, JWEType.ACCESS);
       res.setHeader("X-Access-Token", freshToken);
     }
     req.userSession = payload.user as WithId<UserDBModel>;

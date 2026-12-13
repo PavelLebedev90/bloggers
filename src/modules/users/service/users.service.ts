@@ -10,13 +10,16 @@ import {
 } from "../../../core/types/result.type";
 import { failResult, okResult } from "../../../core/utils/formatters/result/result.formatter";
 import { ERROR_MESSAGES } from "../../../core/consts/message/error.message.const";
-import { hashAdapter } from "../../../core/adapters/hash.adapter";
+import { HashAdapter } from "../../../core/adapters/hash.adapter";
 import { userEmailConfirmationToDBMapper } from "../mappers/user-email-confirmation.mapper";
 import { inject, injectable } from "inversify";
 import mongoose from "mongoose";
 @injectable()
 export class UsersService {
-  constructor(@inject(UsersRepository) protected usersRepository: UsersRepository) {}
+  constructor(
+    @inject(UsersRepository) protected usersRepository: UsersRepository,
+    @inject(HashAdapter) protected hashAdapter: HashAdapter,
+  ) {}
   async getUser(userId: string): Promise<Result<WithId<UserDBModel>>> {
     const user = await this.usersRepository.getUser(userId);
 
@@ -128,7 +131,7 @@ export class UsersService {
     });
   }
   async getPasswordHash(password: string): Promise<SuccessResult<string>> {
-    const passwordHash = await hashAdapter.hash(password, {
+    const passwordHash = await this.hashAdapter.hash(password, {
       secret: hashEnv.PEPPER,
     });
     return okResult({

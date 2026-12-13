@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { decodeProtectedHeader, EncryptJWT, jwtDecrypt, type JWTPayload } from "jose";
 import { jweEnv } from "../config/jwe.config";
+import { injectable } from "inversify";
 
 const ALG = "dir";
 const ENC = "A256GCM";
@@ -20,7 +21,9 @@ export class JweKidError extends Error {
   }
 }
 /** Создать токен текущим ключом */
-export const JWEAdapter = {
+
+@injectable()
+export class JWEAdapter {
   async encryptSession(claims: JWTPayload & { sub: string }, typ: JWEType) {
     const ttlTime = typ === JWEType.ACCESS ? jweEnv.ACCESS_TTL_SEC : jweEnv.REFRESH_TTL_SEC;
     const exp = new Date(Date.now() + ttlTime * 1000);
@@ -36,7 +39,7 @@ export const JWEAdapter = {
       token,
       exp,
     };
-  },
+  }
   /** Проверить kid, расшифровать, проверить claims */
   async decryptSession(token: string, typ: JWEType) {
     // 1. Прочитать заголовок без ключа
@@ -66,11 +69,11 @@ export const JWEAdapter = {
 
     const kidStatus: KidStatus = header.kid === currentKid ? "current" : "deprecated";
     return { payload, kid: header.kid, kidStatus };
-  },
+  }
   /** Перешифровать текущим ключом, не меняя claims (exp остаётся прежним) */
   async reencrypt(payload: JWTPayload, typ: JWEType) {
     return new EncryptJWT(payload)
       .setProtectedHeader({ alg: ALG, enc: ENC, kid: currentKid, typ })
       .encrypt(keys.get(currentKid)!);
-  },
-};
+  }
+}

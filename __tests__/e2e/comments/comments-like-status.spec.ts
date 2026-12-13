@@ -1,6 +1,5 @@
 import { ObjectId } from "mongodb";
 import request from "supertest";
-import { smtpAdapter } from "../../../src/core/adapters/smtp.adapter";
 import { HttpStatus } from "../../../src/core/types/http-statuses.type";
 import { ReactionStatus } from "../../../src/core/types/reaction-status.type";
 import { BlogOutputModel } from "../../../src/modules/blogs/types/blogs-output.type";
@@ -24,8 +23,13 @@ import { createPost } from "../../utils/posts/crud-post-test.util";
 import { collectUserToCreate } from "../../utils/users/collect-user-test.util";
 
 jest.mock("../../../src/core/adapters/smtp.adapter", () => ({
-  smtpAdapter: { sendMail: jest.fn() },
+  SmtpAdapter: jest.fn().mockImplementation(() => {
+    mockedSendEmail = jest.fn();
+    return { sendMail: mockedSendEmail };
+  }),
 }));
+
+var mockedSendEmail: jest.Mock;
 
 const bearerHeaders = (accessToken?: string): Record<string, string> =>
   accessToken ? { Authorization: `Bearer ${accessToken}` } : {};
@@ -67,6 +71,10 @@ const expectLikesInfo = async (
 
 describe("PUT /comments/:commentId/like-status", () => {
   setupDbLifecycle();
+
+  beforeEach(() => {
+    mockedSendEmail.mockResolvedValue(undefined);
+  });
 
   it("sets, repeats, switches, and clears a user's reaction", async () => {
     const comment = await createCommentFixture();
@@ -140,7 +148,6 @@ describe("PUT /comments/:commentId/like-status", () => {
   it("returns 403 for a user with an unconfirmed email", async () => {
     const { commentId } = await createCommentFixture();
     const user = { ...collectUserToCreate(), login: "user2", email: "user2@example.com" };
-    jest.mocked(smtpAdapter.sendMail).mockResolvedValue(undefined);
     await registration(user).expect(HttpStatus.NoContent);
     const session = await login({ loginOrEmail: user.login, password: user.password }).expect(
       HttpStatus.Ok,

@@ -1,6 +1,7 @@
 import { decodeJwt, JWTPayload, jwtVerify, SignJWT } from "jose";
 import { jwtEnv } from "../config/jwt.config";
 import { randomUUID } from "node:crypto";
+import { injectable } from "inversify";
 
 export enum JWTType {
   ACCESS = "access",
@@ -19,7 +20,8 @@ export type JWTUserInfo<T extends JWTType = JWTType.ACCESS> = T extends JWTType.
       issuedAt?: number;
     };
 
-export const JWTAdapter = {
+@injectable()
+export class JWTAdapter {
   async createToken<T extends JWTType>(user: JWTUserInfo<T>, typ: JWTType) {
     const ttlTime = typ === JWTType.ACCESS ? jwtEnv.ACCESS_TTL_SEC : jwtEnv.REFRESH_TTL_SEC;
     const exp = new Date(Date.now() + ttlTime * 1000);
@@ -37,7 +39,7 @@ export const JWTAdapter = {
       .setIssuedAt()
       .sign(jwtEnv.JWT_SECRET);
     return { token, exp };
-  },
+  }
   async getPayloadByToken<T extends JWTType>(
     token: string,
     typ: T,
@@ -53,9 +55,9 @@ export const JWTAdapter = {
       },
     );
     return payload;
-  },
+  }
   //без проверки подписи, можно использовать только со своим токеном
   decodeToken(token: string): JWTPayload & { exp: number } {
     return decodeJwt(token);
-  },
-};
+  }
+}
