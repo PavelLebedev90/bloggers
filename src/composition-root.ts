@@ -24,10 +24,16 @@ import { SecurityDevicesController } from "./modules/securityDevices/controller/
 import { CommentsController } from "./modules/comments/controller/comments.controller";
 import { PostsController } from "./modules/posts/controller/posts.controller";
 import { BlogsController } from "./modules/blogs/controller/blogs.controller";
-import { CommentReactionService } from "./modules/likes/comment-reaction/service/comment-reaction.service";
-import { CommentReactionRepository } from "./modules/likes/comment-reaction/repository/comment-reaction.repository";
-import { UserReactionRepository } from "./modules/likes/user-reaction/repository/user-reaction.repository";
-import { UserReactionService } from "./modules/likes/user-reaction/service/user-reaction.service";
+import { CommentReactionService } from "./modules/reactions/comment-reaction/service/comment-reaction.service";
+import { CommentReactionRepository } from "./modules/reactions/comment-reaction/repository/comment-reaction.repository";
+import { UserReactionRepository } from "./modules/reactions/user-reaction/repository/user-reaction.repository";
+import { UserReactionService } from "./modules/reactions/user-reaction/service/user-reaction.service";
+import { PostReactionService } from "./modules/reactions/post-reaction/service/post-reaction.service";
+import { PostReactionRepository } from "./modules/reactions/post-reaction/repository/post-reaction.repository";
+import { HashAdapter } from "./core/adapters/hash.adapter";
+import { JWEAdapter } from "./core/adapters/jwe.adapter";
+import { JWTAdapter } from "./core/adapters/jwt.adapter";
+import { SmtpAdapter } from "./core/adapters/smtp.adapter";
 
 export const container = new Container();
 
@@ -62,8 +68,17 @@ container.bind(CommentsController).to(CommentsController);
 container.bind(CommentReactionRepository).to(CommentReactionRepository);
 container.bind(CommentReactionService).to(CommentReactionService);
 
+container.bind(PostReactionRepository).to(PostReactionRepository);
+container.bind(PostReactionService).to(PostReactionService);
+
 container.bind(UserReactionRepository).to(UserReactionRepository);
 container.bind(UserReactionService).to(UserReactionService);
 
 container.bind(TestingRepository).to(TestingRepository);
 container.bind(TestingController).to(TestingController);
+
+//adapters
+container.bind(HashAdapter).toSelf();
+container.bind(JWEAdapter).toSelf();
+container.bind(JWTAdapter).toSelf();
+container.bind(SmtpAdapter).toSelf();

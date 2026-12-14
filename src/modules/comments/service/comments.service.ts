@@ -5,20 +5,15 @@ import { Result, ResultErrorStatus, ResultSuccessStatus } from "../../../core/ty
 import {
   failResult,
   isError,
-  isSuccess,
   okResult,
 } from "../../../core/utils/formatters/result/result.formatter";
 import { inject, injectable } from "inversify";
 import { UsersService } from "../../users/service/users.service";
 import { PostsService } from "../../posts/service/posts.service";
-import { userToOutputMapper } from "../../users/mappers/user-to-output.mapper";
-import { commentToDBMapper } from "../mappers/comment-to-db.mapper";
-import { CommentReactionService } from "../../likes/comment-reaction/service/comment-reaction.service";
-import { CommentReactionDBModel } from "../../likes/comment-reaction/types/comment-reaction-db.type";
-import { ReactionStatus } from "../../../core/types/reaction-status.type";
-import { UserReactionService } from "../../likes/user-reaction/service/user-reaction.service";
-import { UserReactionDBModel } from "../../likes/user-reaction/types/user-reaction-db.type";
-import { collectReaction } from "../../likes/helpers/collect-reaction.helper";
+import { CommentReactionService } from "../../reactions/comment-reaction/service/comment-reaction.service";
+import { UserReactionService } from "../../reactions/user-reaction/service/user-reaction.service";
+import { CommentModel } from "../domain/comments.domain";
+import { CommentDocumentModel } from "../domain/comments.entity";
 @injectable()
 export class CommentsService {
   constructor(
@@ -32,8 +27,8 @@ export class CommentsService {
     @inject(UserReactionService)
     protected userReactionService: UserReactionService,
   ) {}
-  async getComment(commentId: string, userId?: string) {
-    const comments = await this.commentsRepository.getComment(commentId, userId);
+  async getCommentWithReactions(commentId: string, userId?: string) {
+    const comments = await this.commentsRepository.getCommentWithReactions(commentId, userId);
     if (!comments) {
       return failResult({
         status: ResultErrorStatus.NotFound,
@@ -45,113 +40,113 @@ export class CommentsService {
       data: comments,
     });
   }
+  async getComment(commentId: string): Promise<Result<CommentDocumentModel>> {
+    const comment = await this.commentsRepository.getComment(commentId);
+    if (!comment) {
+      return failResult({
+        status: ResultErrorStatus.NotFound,
+        extensions: [ERROR_MESSAGES.NotFound("comments id", commentId)],
+      });
+    }
+    return okResult({
+      status: ResultSuccessStatus.Ok,
+      data: comment,
+    });
+  }
   async createComment(
     bodyComment: CommentInputModel,
     userId: string,
     postId: string,
   ): Promise<Result<string>> {
     const userResult = await this.usersService.getUser(userId);
-    if (isError(userResult)) {
-      return userResult;
-    }
     const postResult = await this.postsService.getPost(postId);
-    if (isError(postResult)) {
-      return postResult;
-    }
-    const user = userToOutputMapper(userResult.data);
-    const dbComment = commentToDBMapper(bodyComment, user);
 
-    const commentId = await this.commentsRepository.createComment({
-      ...dbComment,
-      createdAt: new Date(),
+    if (isError(userResult)) return userResult;
+    if (isError(postResult)) return postResult;
+
+    const comment = CommentModel.createComment({
       postId: postResult.data._id.toString(),
+      userId: userResult.data._id.toString(),
+      userLogin: userResult.data.login,
+      content: bodyComment.content,
     });
+
+    await this.commentsRepository.save(comment);
+
     return okResult({
       status: ResultSuccessStatus.Created,
-      data: commentId,
+      data: comment._id.toString(),
     });
   }
   async updateComment(
     userId: string,
     commentId: string,
     bodyComment: CommentInputModel,
-  ): Promise<Result<true>> {
-    const result = await this.getComment(commentId, userId);
-    if (isSuccess(result)) {
-      if (result.data.userId !== userId) {
-        return failResult({
-          status: ResultErrorStatus.Forbidden,
-          extensions: [ERROR_MESSAGES.Forbidden("comments id", commentId)],
-        });
-      }
-    }
+  ): Promise<Result<null>> {
+    const result = await this.getComment(commentId);
 
-    const isUpdated = await this.commentsRepository.updateComment(commentId, bodyComment);
-    if (!isUpdated) {
+    if (isError(result)) return result;
+
+    if (result.data.userId !== userId) {
       return failResult({
-        status: ResultErrorStatus.NotFound,
-        extensions: [ERROR_MESSAGES.NotFound("comments id", commentId)],
+        status: ResultErrorStatus.Forbidden,
+        extensions: [ERROR_MESSAGES.Forbidden("comments id", commentId)],
       });
     }
 
+    result.data.update(bodyComment.content);
+
+    await this.commentsRepository.save(result.data);
+
     return okResult({
       status: ResultSuccessStatus.NoContent,
-      data: isUpdated,
+      data: null,
     });
   }
   async updateCommentLikeStatus(
     userId: string,
     commentId: string,
     bodyComment: CommentLikeInputModel,
-  ): Promise<Result<true>> {
-    const result = await this.getComment(commentId, userId);
-    if (isError(result)) {
-      return result;
-    }
+  ): Promise<Result<null>> {
+    const result = await this.getCommentWithReactions(commentId, userId);
+    const user = await this.usersService.getUser(userId);
+
+    if (isError(result)) return result;
+    if (isError(user)) return user;
+
     const commentReaction = result.data.commentReaction;
 
     if (!commentReaction) {
-      const commentReactionBody: CommentReactionDBModel = {
-        commentId: result.data._id.toString(),
-        dislikesCount: bodyComment.likeStatus === ReactionStatus.Dislike ? 1 : 0,
-        likesCount: bodyComment.likeStatus === ReactionStatus.Like ? 1 : 0,
-      };
+      const commentReactionId = await this.commentReactionService.createCommentReaction(
+        result.data._id.toString(),
+        bodyComment.likeStatus,
+      );
 
-      const commentReactionId =
-        await this.commentReactionService.createCommentReaction(commentReactionBody);
-
-      const userReactionBody: UserReactionDBModel = {
-        userId,
-        reactionId: commentReactionId.data,
-        reactionStatus: bodyComment.likeStatus,
-      };
-
-      await this.userReactionService.createUserReaction(userReactionBody);
+      await this.userReactionService.createUserReaction(
+        commentReactionId.data,
+        user.data,
+        bodyComment.likeStatus,
+      );
 
       return okResult({
         status: ResultSuccessStatus.NoContent,
-        data: true,
+        data: null,
       });
     }
 
     const userReaction = result.data.userReaction;
 
-    const commentReactionBody: Omit<CommentReactionDBModel, "commentId"> = collectReaction({
-      commentReaction,
-      userReaction,
-      inputReaction: bodyComment.likeStatus,
-    });
-
     await this.commentReactionService.updateCommentReaction(
       commentReaction._id.toString(),
-      commentReactionBody,
+      userReaction,
+      bodyComment.likeStatus,
     );
     if (!userReaction) {
-      await this.userReactionService.createUserReaction({
-        reactionId: commentReaction._id.toString(),
-        userId,
-        reactionStatus: bodyComment.likeStatus,
-      });
+      await this.userReactionService.createUserReaction(
+        commentReaction._id.toString(),
+        user.data,
+        bodyComment.likeStatus,
+      );
     } else {
       await this.userReactionService.updateUserReaction(
         userReaction._id.toString(),
@@ -161,30 +156,25 @@ export class CommentsService {
 
     return okResult({
       status: ResultSuccessStatus.NoContent,
-      data: true,
+      data: null,
     });
   }
-  async deleteComment(userId: string, commentId: string): Promise<Result<true>> {
-    const result = await this.getComment(commentId, userId);
-    if (isSuccess(result)) {
-      if (result.data.userId !== userId) {
-        return failResult({
-          status: ResultErrorStatus.Forbidden,
-          extensions: [ERROR_MESSAGES.Forbidden("comments id", commentId)],
-        });
-      }
-    }
+  async deleteComment(userId: string, commentId: string): Promise<Result<null>> {
+    const result = await this.getComment(commentId);
+    if (isError(result)) return result;
 
-    const isDeleted = await this.commentsRepository.deleteComment(commentId);
-    if (!isDeleted) {
+    if (result.data.userId !== userId) {
       return failResult({
-        status: ResultErrorStatus.NotFound,
-        extensions: [ERROR_MESSAGES.NotFound("comments id", commentId)],
+        status: ResultErrorStatus.Forbidden,
+        extensions: [ERROR_MESSAGES.Forbidden("comments id", commentId)],
       });
     }
+
+    await this.commentsRepository.deleteComment(commentId);
+
     return okResult({
       status: ResultSuccessStatus.NoContent,
-      data: isDeleted,
+      data: null,
     });
   }
 }

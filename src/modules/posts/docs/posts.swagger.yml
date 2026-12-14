@@ -3,7 +3,9 @@ paths:
     get:
       summary: Get a paginated list of posts
       tags: [Posts]
-      security: []
+      security:
+        - {}
+        - BearerAuth: []
       parameters:
         - in: query
           name: sortBy
@@ -53,7 +55,9 @@ paths:
     get:
       summary: Get a post by id
       tags: [Posts]
-      security: []
+      security:
+        - {}
+        - BearerAuth: []
       parameters:
         - $ref: "#/components/parameters/PostIdPath"
       responses:
@@ -106,6 +110,47 @@ paths:
         404:
           $ref: "#/components/responses/NotFound"
 
+  /api/posts/{postId}/like-status:
+    put:
+      summary: Set or clear the current user's reaction to a post
+      description: >
+        Set Like or Dislike to replace your current reaction, or set None to clear it.
+        Repeating the same status leaves the reaction totals unchanged.
+      tags: [Posts]
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: postId
+          required: true
+          description: The unique identifier of the post (MongoDB ObjectId)
+          schema:
+            type: string
+            pattern: "^[0-9a-fA-F]{24}$"
+            example: "60a7e5f8b4c7e1234567890a"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PostLikeStatusInput"
+            example:
+              likeStatus: Like
+      responses:
+        204:
+          description: The reaction status was applied
+        400:
+          $ref: "#/components/responses/BadRequest"
+        401:
+          $ref: "#/components/responses/Unauthorized"
+        403:
+          description: The user's email is unconfirmed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationErrorResponse"
+        404:
+          $ref: "#/components/responses/NotFound"
   /api/posts/{postId}/comments:
     get:
       summary: Get a paginated list of comments for a post
@@ -205,6 +250,7 @@ components:
         - blogId
         - blogName
         - createdAt
+        - extendedLikesInfo
       properties:
         id:
           type: string
@@ -235,6 +281,52 @@ components:
           type: string
           format: date-time
           example: "2024-01-01T00:00:00.000Z"
+        extendedLikesInfo:
+          type: object
+          required:
+            - likesCount
+            - dislikesCount
+            - myStatus
+            - newestLikes
+          properties:
+            likesCount:
+              type: integer
+              minimum: 0
+              example: 1
+            dislikesCount:
+              type: integer
+              minimum: 0
+              example: 0
+            myStatus:
+              $ref: "#/components/schemas/PostReactionStatus"
+            newestLikes:
+              type: array
+              maxItems: 3
+              items:
+                type: object
+                required: [addedAt, userId, login]
+                properties:
+                  addedAt:
+                    type: string
+                    format: date-time
+                    example: "2024-01-01T00:00:00.000Z"
+                  userId:
+                    type: string
+                    pattern: "^[0-9a-fA-F]{24}$"
+                    example: "60a7e5f8b4c7e1234567890b"
+                  login:
+                    type: string
+                    example: "user1"
+    PostReactionStatus:
+      type: string
+      enum: [None, Like, Dislike]
+      example: Like
+    PostLikeStatusInput:
+      type: object
+      required: [likeStatus]
+      properties:
+        likeStatus:
+          $ref: "#/components/schemas/PostReactionStatus"
     PostInputWithoutBlogId:
       type: object
       required:

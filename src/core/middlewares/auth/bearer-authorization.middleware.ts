@@ -19,7 +19,8 @@ export const bearerAuthorizationMiddleWare = async (
     return failUnauthorized(res);
   }
   try {
-    const userSession = await JWTAdapter.getPayloadByToken(token, JWTType.ACCESS);
+    const jwtAdapter = new JWTAdapter();
+    const userSession = await jwtAdapter.getPayloadByToken(token, JWTType.ACCESS);
     if (!userSession.isEmailConfirmed) {
       return sendError({
         res,

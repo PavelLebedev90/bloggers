@@ -1,9 +1,12 @@
-import { HydratedDocument, model, Schema } from "mongoose";
+import { Model, model, Schema } from "mongoose";
 import { BlogDBModel } from "../types/blogs-db.type";
 import { BLOGS_ROUTER } from "../const/blogs-router-path.const";
 import { websiteUrlRegex } from "../../../core/consts/regex/regex.const";
+import { BlogEntity, BlogMethods } from "./blogs.entity";
 
-export const BlogSchema = new Schema<BlogDBModel>({
+export type BlogModel = Model<BlogDBModel, unknown, BlogMethods> & typeof BlogEntity;
+
+export const BlogSchema = new Schema<BlogDBModel, BlogModel, BlogMethods>({
   name: { type: String, maxLength: 15, trim: true, required: true },
   description: { type: String, maxLength: 500, trim: true, required: true },
   websiteUrl: { type: String, maxLength: 100, match: websiteUrlRegex, required: true },
@@ -11,6 +14,6 @@ export const BlogSchema = new Schema<BlogDBModel>({
   isMembership: { type: Boolean, default: false },
 });
 
-export const BlogModel = model<BlogDBModel>(BLOGS_ROUTER.ROOT, BlogSchema);
+BlogSchema.loadClass(BlogEntity);
 
-export type BlogDocumentModel = HydratedDocument<BlogDBModel>;
+export const BlogModel = model<BlogDBModel, BlogModel>(BLOGS_ROUTER.ROOT, BlogSchema);

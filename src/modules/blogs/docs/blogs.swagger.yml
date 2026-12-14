@@ -114,7 +114,9 @@ paths:
     get:
       summary: Get a paginated list of posts for a blog
       tags: [Blogs]
-      security: []
+      security:
+        - {}
+        - BearerAuth: []
       parameters:
         - in: path
           name: blogId

@@ -1,23 +1,25 @@
 import { UsersRepository } from "../repository/users.repository";
-import { UserDBModel, UserModel } from "../types/users-db.type";
-import { hashEnv } from "../../../core/config/hash.config";
-import { WithId } from "mongodb";
+import { Result, ResultErrorStatus, ResultSuccessStatus } from "../../../core/types/result.type";
 import {
-  Result,
-  ResultErrorStatus,
-  ResultSuccessStatus,
-  SuccessResult,
-} from "../../../core/types/result.type";
-import { failResult, okResult } from "../../../core/utils/formatters/result/result.formatter";
+  failResult,
+  isError,
+  okResult,
+} from "../../../core/utils/formatters/result/result.formatter";
 import { ERROR_MESSAGES } from "../../../core/consts/message/error.message.const";
-import { hashAdapter } from "../../../core/adapters/hash.adapter";
-import { userEmailConfirmationToDBMapper } from "../mappers/user-email-confirmation.mapper";
+import { HashAdapter } from "../../../core/adapters/hash.adapter";
 import { inject, injectable } from "inversify";
 import mongoose from "mongoose";
+import { UserDocumentModel } from "../domain/users.entity";
+import { UserInputModel } from "../types/users-input.type";
+import { UserModel } from "../domain/users.domain";
+import { hashEnv } from "../../../core/config/hash.config";
 @injectable()
 export class UsersService {
-  constructor(@inject(UsersRepository) protected usersRepository: UsersRepository) {}
-  async getUser(userId: string): Promise<Result<WithId<UserDBModel>>> {
+  constructor(
+    @inject(UsersRepository) protected usersRepository: UsersRepository,
+    @inject(HashAdapter) protected hashAdapter: HashAdapter,
+  ) {}
+  async getUser(userId: string): Promise<Result<UserDocumentModel>> {
     const user = await this.usersRepository.getUser(userId);
 
     if (!user) {
@@ -33,7 +35,7 @@ export class UsersService {
   }
   async getUserByLoginOrEmail(
     loginOrEmail: string | { login?: string; email?: string },
-  ): Promise<Result<WithId<UserDBModel>>> {
+  ): Promise<Result<UserDocumentModel>> {
     const user = await this.usersRepository.getUserByLoginOrEmail(loginOrEmail);
     if (!user) {
       return failResult({
@@ -48,7 +50,7 @@ export class UsersService {
   }
   async getUserByEmailConfirmationCode(
     emailConfirmationCode: string,
-  ): Promise<Result<WithId<UserDBModel>>> {
+  ): Promise<Result<UserDocumentModel>> {
     const user = await this.usersRepository.getUserByEmailConfirmationCode(emailConfirmationCode);
     if (!user) {
       return failResult({
@@ -62,24 +64,23 @@ export class UsersService {
     });
   }
   async createUser(
-    bodyUser: UserModel & { password: string },
+    bodyUser: UserInputModel,
     options: { isConfirmed: boolean },
   ): Promise<Result<{ userId: string; emailConfirmationCode: string | null }>> {
-    const passwordHash = await this.getPasswordHash(bodyUser.password);
+    const { password, ...restBodyUser } = bodyUser;
+    const passwordHash = await this.getPasswordHash(password);
     try {
-      const emailConfirmationFields = userEmailConfirmationToDBMapper({
+      const user = UserModel.createUser({
+        ...restBodyUser,
         isConfirmed: options.isConfirmed,
+        passwordHash,
       });
-      const userId = await this.usersRepository.createUser({
-        ...emailConfirmationFields,
-        login: bodyUser.login,
-        email: bodyUser.email,
-        createdAt: new Date(),
-        passwordHash: passwordHash.data,
-      });
+
+      await this.usersRepository.save(user);
+
       return okResult({
         status: ResultSuccessStatus.Created,
-        data: { userId, emailConfirmationCode: emailConfirmationFields.emailConfirmationCode },
+        data: { userId: user._id.toString(), emailConfirmationCode: user.emailConfirmationCode },
       });
     } catch (e) {
       if (e instanceof mongoose.mongo.MongoServerError && e.code === 11000) {
@@ -98,42 +99,37 @@ export class UsersService {
       throw e;
     }
   }
-  async updateUser<T extends keyof UserDBModel = "createdAt" | "passwordHash">(
+  async updateUser(
     userId: string,
-    bodyUser: Omit<UserDBModel, T>,
-  ): Promise<Result<true>> {
-    const isUpdated = await this.usersRepository.updateUser(userId, bodyUser);
-    if (!isUpdated) {
-      return failResult({
-        status: ResultErrorStatus.NotFound,
-        extensions: [ERROR_MESSAGES.NotFound("user id", userId)],
-      });
-    }
+    bodyUser: { isConfirmed: boolean } & Partial<Pick<UserInputModel, "password">>,
+  ): Promise<Result<null>> {
+    const user = await this.getUser(userId);
+    if (isError(user)) return user;
+    const { password, ...restBodyUser } = bodyUser;
+    let passwordHash = undefined;
+    if (password) passwordHash = await this.getPasswordHash(password);
+    user.data.update({ ...restBodyUser, passwordHash });
+
+    await this.usersRepository.save(user.data);
+
     return okResult({
       status: ResultSuccessStatus.NoContent,
-      data: isUpdated,
+      data: null,
     });
   }
-  async deleteUser(userId: string): Promise<Result<true>> {
-    const isDeleted = await this.usersRepository.deleteUser(userId);
-    if (!isDeleted) {
-      return failResult({
-        status: ResultErrorStatus.NotFound,
-        extensions: [ERROR_MESSAGES.NotFound("user id ", userId)],
-      });
-    }
+  async deleteUser(userId: string): Promise<Result<null>> {
+    const user = await this.getUser(userId);
+    if (isError(user)) return user;
+    await this.usersRepository.deleteUser(userId);
+
     return okResult({
       status: ResultSuccessStatus.NoContent,
-      data: isDeleted,
+      data: null,
     });
   }
-  async getPasswordHash(password: string): Promise<SuccessResult<string>> {
-    const passwordHash = await hashAdapter.hash(password, {
+  private async getPasswordHash(password: string) {
+    return await this.hashAdapter.hash(password, {
       secret: hashEnv.PEPPER,
-    });
-    return okResult({
-      status: ResultSuccessStatus.Ok,
-      data: passwordHash,
     });
   }
 }

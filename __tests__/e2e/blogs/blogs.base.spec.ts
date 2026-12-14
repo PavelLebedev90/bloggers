@@ -15,6 +15,7 @@ import { collectPostToCreate } from "../../utils/posts/collect-post-test.util";
 import { createPost } from "../../utils/posts/crud-post-test.util";
 import { BlogOutputModel } from "../../../src/modules/blogs/types/blogs-output.type";
 import { BLOGS_ROUTER_PATH } from "../../../src/modules/blogs/const/blogs-router-path.const";
+import { ReactionStatus } from "../../../src/core/types/reaction-status.type";
 
 describe("Blogs CRUD", () => {
   setupDbLifecycle();
@@ -137,6 +138,12 @@ describe("Blogs CRUD", () => {
       blogId: blog.body.id,
       blogName: blog.body.name,
       createdAt: expect.any(String),
+      extendedLikesInfo: {
+        likesCount: 0,
+        dislikesCount: 0,
+        myStatus: ReactionStatus.None,
+        newestLikes: [],
+      },
     });
   });
 

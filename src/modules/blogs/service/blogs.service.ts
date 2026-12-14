@@ -1,8 +1,10 @@
-import { BlogDBModel } from "../types/blogs-db.type";
 import { BlogsRepository } from "../repository/blogs.repository";
-import { failResult, okResult } from "../../../core/utils/formatters/result/result.formatter";
+import {
+  failResult,
+  isError,
+  okResult,
+} from "../../../core/utils/formatters/result/result.formatter";
 import { ERROR_MESSAGES } from "../../../core/consts/message/error.message.const";
-import { WithId } from "mongodb";
 import {
   Result,
   ResultErrorStatus,
@@ -10,11 +12,14 @@ import {
   SuccessResult,
 } from "../../../core/types/result.type";
 import { inject, injectable } from "inversify";
+import { BlogInputModel } from "../types/blogs-input.type";
+import { BlogModel } from "../domain/blogs.domain";
+import { BlogDocumentModel } from "../domain/blogs.entity";
 @injectable()
 export class BlogsService {
   constructor(@inject(BlogsRepository) protected blogsRepository: BlogsRepository) {}
 
-  async getBlog(blogId: string): Promise<Result<WithId<BlogDBModel>>> {
+  async getBlog(blogId: string): Promise<Result<BlogDocumentModel>> {
     const blog = await this.blogsRepository.getBlog(blogId);
 
     if (!blog) {
@@ -25,40 +30,34 @@ export class BlogsService {
     }
     return okResult({ status: ResultSuccessStatus.Ok, data: blog });
   }
-  async createBlog(bodyBlog: BlogDBModel): Promise<SuccessResult<string>> {
-    const blogId = await this.blogsRepository.createBlog(bodyBlog);
+  async createBlog(bodyBlog: BlogInputModel): Promise<SuccessResult<string>> {
+    const blog = BlogModel.createBlog(bodyBlog);
+    await this.blogsRepository.save(blog);
+
     return okResult({
       status: ResultSuccessStatus.Created,
-      data: blogId,
+      data: blog._id.toString(),
     });
   }
-  async updateBlog(
-    blogId: string,
-    bodyBlog: Omit<BlogDBModel, "createdAt" | "isMembership">,
-  ): Promise<Result<true>> {
-    const isUpdated = await this.blogsRepository.updateBlog(blogId, bodyBlog);
-    if (!isUpdated) {
-      return failResult({
-        status: ResultErrorStatus.NotFound,
-        extensions: [ERROR_MESSAGES.NotFound("blog id", blogId)],
-      });
-    }
+  async updateBlog(blogId: string, bodyBlog: BlogInputModel): Promise<Result<null>> {
+    const blog = await this.getBlog(blogId);
+    if (isError(blog)) return blog;
+    blog.data.update(bodyBlog);
+    await this.blogsRepository.save(blog.data);
+
     return okResult({
       status: ResultSuccessStatus.NoContent,
-      data: isUpdated,
+      data: null,
     });
   }
-  async deleteBlog(blogId: string): Promise<Result<true>> {
-    const isDeleted = await this.blogsRepository.deleteBlog(blogId);
-    if (!isDeleted) {
-      return failResult({
-        status: ResultErrorStatus.NotFound,
-        extensions: [ERROR_MESSAGES.NotFound("blog id", blogId)],
-      });
-    }
+  async deleteBlog(blogId: string): Promise<Result<null>> {
+    const blog = await this.getBlog(blogId);
+    if (isError(blog)) return blog;
+    await this.blogsRepository.deleteBlog(blogId);
+
     return okResult({
       status: ResultSuccessStatus.NoContent,
-      data: isDeleted,
+      data: null,
     });
   }
 }

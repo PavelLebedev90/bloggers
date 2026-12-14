@@ -24,7 +24,8 @@ export const userIdByTokenMiddleWare = async (
     return;
   }
   try {
-    const userSession = await JWTAdapter.getPayloadByToken(token, JWTType.ACCESS);
+    const jwtAdapter = new JWTAdapter();
+    const userSession = await jwtAdapter.getPayloadByToken(token, JWTType.ACCESS);
 
     req.userSession = {
       userId: userSession.userId,

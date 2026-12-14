@@ -1,6 +1,6 @@
 import { PipelineStage } from "mongoose";
-import { CommentReactionModel } from "../../../likes/comment-reaction/domain/comment-reaction.domain";
-import { UserReactionModel } from "../../../likes/user-reaction/domain/user-reaction.domain";
+import { CommentReactionModel } from "../../../reactions/comment-reaction/domain/comment-reaction.domain";
+import { UserReactionModel } from "../../../reactions/user-reaction/domain/user-reaction.domain";
 import { ObjectId } from "mongodb";
 
 export const getCommentAggregate = (commentId: string, userId?: string) => {

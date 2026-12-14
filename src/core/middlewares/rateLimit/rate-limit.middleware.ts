@@ -1,5 +1,4 @@
 import { NextFunction, Response } from "express";
-import { RateLimitDBModel } from "../../../modules/rateLimits/types/rateLimit-db";
 import { collectMetaRequest } from "../../helpers/collect-meta-request.helper";
 import { sendError } from "../../utils/formatters/result/send-result.formatter";
 import { HttpStatus } from "../../types/http-statuses.type";
@@ -29,16 +28,13 @@ export const rateLimitMiddleware = async (
     });
   }
 
-  const expiresAt = new Date();
-  expiresAt.setSeconds(expiresAt.getSeconds() + 10);
-  const rateLimitDbData: RateLimitDBModel = {
+  const rateLimit = RateLimitModel.createRateLimit({
     ip,
     method,
     url,
-    expiresAt,
-  };
+  });
 
-  await RateLimitModel.create(rateLimitDbData);
+  await rateLimit.save();
 
   next();
 };

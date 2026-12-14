@@ -9,16 +9,16 @@ import {
 } from "../../utils/auth/crud-auth-test.util";
 import { collectUserToCreate } from "../../utils/users/collect-user-test.util";
 import { setupDbLifecycle } from "../../utils/db/setup-db-lifecycle.util";
-import { smtpAdapter } from "../../../src/core/adapters/smtp.adapter";
 import { UserModel } from "../../../src/modules/users/domain/users.domain";
 
 jest.mock("../../../src/core/adapters/smtp.adapter", () => ({
-  smtpAdapter: {
-    sendMail: jest.fn(),
-  },
+  SmtpAdapter: jest.fn().mockImplementation(() => {
+    mockedSendEmail = jest.fn();
+    return { sendMail: mockedSendEmail };
+  }),
 }));
 
-const mockedSendEmail = smtpAdapter.sendMail as jest.Mock;
+var mockedSendEmail: jest.Mock;
 
 const getEmailConfirmationCode = async (email: string): Promise<string> => {
   const user = await UserModel.findOne({ email });

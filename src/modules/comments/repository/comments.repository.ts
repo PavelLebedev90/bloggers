@@ -1,32 +1,25 @@
 import { ObjectId } from "mongodb";
-import { CommentInputModel } from "../types/comments-input.type";
-import { CommentDBModel, CommentWithReactions } from "../types/comments-db.type";
+import { CommentWithReactions } from "../types/comments-db.type";
 import { injectable } from "inversify";
 import { CommentModel } from "../domain/comments.domain";
 import { getCommentAggregate } from "../helpers/aggregate/get-comment.aggregate";
+import { CommentDocumentModel } from "../domain/comments.entity";
 @injectable()
 export class CommentsRepository {
-  async getComment(commentId: string, userId?: string) {
+  async getComment(commentId: string): Promise<CommentDocumentModel | null> {
+    return await CommentModel.findById(commentId);
+  }
+  async getCommentWithReactions(commentId: string, userId?: string) {
     const pipeline = getCommentAggregate(commentId, userId);
 
     const [comment] = await CommentModel.aggregate<CommentWithReactions>(pipeline);
 
     return comment;
   }
-  async createComment(bodyComment: CommentDBModel) {
-    const comment = await CommentModel.create(bodyComment);
-    return comment._id.toString();
-  }
-  async updateComment(commentId: string, bodyComment: CommentInputModel) {
-    const result = await CommentModel.updateOne(
-      { _id: new ObjectId(commentId) },
-      { $set: bodyComment },
-      { runValidators: true },
-    );
-    return result.matchedCount === 1;
+  async save(comment: CommentDocumentModel) {
+    return await comment.save();
   }
   async deleteComment(commentId: string) {
-    const result = await CommentModel.deleteOne({ _id: new ObjectId(commentId) });
-    return result.deletedCount === 1;
+    await CommentModel.deleteOne({ _id: new ObjectId(commentId) });
   }
 }

@@ -5,7 +5,6 @@ import { SanitizedRequest } from "../../../core/types/express.type";
 import { UserInputModel } from "../types/users-input.type";
 import { UserOutputModel, UserOutputModelWithMeta } from "../types/users-output.type";
 import { ValidationErrorMessages } from "../../../core/types/validation-error.type";
-import { userToDBMapper } from "../mappers/user-to-db.mapper";
 import { UsersService } from "../service/users.service";
 import { isError } from "../../../core/utils/formatters/result/result.formatter";
 import { sendError, sendResult } from "../../../core/utils/formatters/result/send-result.formatter";
@@ -22,14 +21,9 @@ export class UsersController {
     req: SanitizedRequest<UserInputModel>,
     res: Response<UserOutputModel | ValidationErrorMessages>,
   ) {
-    const bodyUser = userToDBMapper(req.validData.body);
-    const resultWithUserId = await this.usersService.createUser(
-      {
-        ...bodyUser,
-        password: req.validData.body.password,
-      },
-      { isConfirmed: true },
-    );
+    const resultWithUserId = await this.usersService.createUser(req.validData.body, {
+      isConfirmed: true,
+    });
     if (isError(resultWithUserId)) {
       return sendError({
         res,

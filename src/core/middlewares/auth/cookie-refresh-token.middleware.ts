@@ -14,7 +14,9 @@ export const cookieRefreshTokenMiddleWare = async (
     return failUnauthorized(res);
   }
   try {
-    const payload = await JWTAdapter.getPayloadByToken(refreshCookie, JWTType.REFRESH);
+    const jwtAdapter = new JWTAdapter();
+
+    const payload = await jwtAdapter.getPayloadByToken(refreshCookie, JWTType.REFRESH);
 
     const session = await SecurityDeviceModel.findOne({
       deviceId: payload.deviceId,

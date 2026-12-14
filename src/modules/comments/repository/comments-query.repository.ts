@@ -48,7 +48,10 @@ export class CommentsQueryRepository {
       },
     });
   }
-  async getComment(commentId: string, userId?: string): Promise<Result<CommentOutputModel>> {
+  async getCommentWithReactions(
+    commentId: string,
+    userId?: string,
+  ): Promise<Result<CommentOutputModel>> {
     const pipeline = getCommentAggregate(commentId, userId);
     const [comment] = await CommentModel.aggregate<CommentWithReactions>(pipeline);
 

@@ -1,7 +1,7 @@
 import { WithId } from "mongodb";
 import { CommentDBModel, CommentWithReactions } from "../types/comments-db.type";
 import { CommentOutputModel } from "../types/comments-output.type";
-import { CommentReactionDBModel } from "../../likes/comment-reaction/types/comment-reaction-db.type";
+import { CommentReactionDBModel } from "../../reactions/comment-reaction/types/comment-reaction-db.type";
 import { ReactionStatus } from "../../../core/types/reaction-status.type";
 import { defaultCommentReaction, defaultUserReaction } from "../const/reaction.const";
 

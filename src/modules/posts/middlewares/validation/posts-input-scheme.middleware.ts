@@ -2,6 +2,7 @@ import { z } from "zod";
 import { objectIdRegex } from "../../../../core/consts/regex/regex.const";
 import { SortDirection } from "../../../../core/types/query.type";
 import { PostSortBy } from "../../types/posts-query-input.type";
+import { ReactionStatus } from "../../../../core/types/reaction-status.type";
 
 const DEFAULT_PAGE_NUMBER = 1;
 const DEFAULT_PAGE_SIZE = 10;
@@ -21,6 +22,12 @@ export const postCreateSchemeWithBlogId = z.object({
 });
 
 export const postUpdateScheme = postCreateSchemeWithBlogId;
+
+export const postUpdateLikeStatusScheme = z.object({
+  body: z.object({
+    likeStatus: z.enum(ReactionStatus),
+  }),
+});
 
 export const postQueryScheme = z.object({
   query: z.object({
