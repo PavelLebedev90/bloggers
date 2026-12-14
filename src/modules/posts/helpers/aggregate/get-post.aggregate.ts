@@ -1,7 +1,7 @@
 import { PipelineStage } from "mongoose";
-import { UserReactionModel } from "../../../likes/user-reaction/domain/user-reaction.domain";
+import { UserReactionModel } from "../../../reactions/user-reaction/domain/user-reaction.domain";
 import { ObjectId } from "mongodb";
-import { PostReactionModel } from "../../../likes/post-reaction/domain/post-reaction.domain";
+import { PostReactionModel } from "../../../reactions/post-reaction/domain/post-reaction.domain";
 import { ReactionStatus } from "../../../../core/types/reaction-status.type";
 
 export const getPostAggregate = (postId: string, userId?: string) => {

@@ -1,6 +1,6 @@
 import { WithId } from "mongodb";
-import { CommentReactionDBModel } from "../../likes/comment-reaction/types/comment-reaction-db.type";
-import { UserReactionDBModel } from "../../likes/user-reaction/types/user-reaction-db.type";
+import { CommentReactionDBModel } from "../../reactions/comment-reaction/types/comment-reaction-db.type";
+import { UserReactionDBModel } from "../../reactions/user-reaction/types/user-reaction-db.type";
 
 export type CommentDBModel = {
   content: string;

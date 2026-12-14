@@ -1,9 +1,17 @@
-import { HydratedDocument, model, Schema } from "mongoose";
+import { Model, model, Schema } from "mongoose";
 import { objectIdRegex } from "../../../core/consts/regex/regex.const";
 import { SecurityDeviceDBModel } from "../types/securityDevice-db";
 import { SECURITY_DEVICES_ROUTER } from "../const/securityDevices-router-path.const";
+import { SecurityDeviceEntity, SecurityDeviceMethods } from "./securityDevices.entity";
 
-export const SecurityDeviceSchema = new Schema<SecurityDeviceDBModel>({
+export type SecurityDeviceModel = Model<SecurityDeviceDBModel, unknown, SecurityDeviceMethods> &
+  typeof SecurityDeviceEntity;
+
+export const SecurityDeviceSchema = new Schema<
+  SecurityDeviceDBModel,
+  SecurityDeviceModel,
+  SecurityDeviceMethods
+>({
   deviceId: { type: String, minLength: 1, trim: true, required: true },
   title: { type: String, minLength: 1, trim: true, required: true },
   ip: { type: String, minLength: 1, trim: true, required: true },
@@ -14,9 +22,9 @@ export const SecurityDeviceSchema = new Schema<SecurityDeviceDBModel>({
 
 SecurityDeviceSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
-export const SecurityDeviceModel = model<SecurityDeviceDBModel>(
+SecurityDeviceSchema.loadClass(SecurityDeviceEntity);
+
+export const SecurityDeviceModel = model<SecurityDeviceDBModel, SecurityDeviceModel>(
   SECURITY_DEVICES_ROUTER.ROOT,
   SecurityDeviceSchema,
 );
-
-export type SecurityDeviceDocumentModel = HydratedDocument<SecurityDeviceDBModel>;

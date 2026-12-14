@@ -1,8 +1,12 @@
-import { HydratedDocument, model, Schema } from "mongoose";
+import { Model, model, Schema } from "mongoose";
 import { RateLimitDBModel } from "../types/rateLimit-db";
 import { RATE_LIMITS_ROUTER } from "../const/rateLimits-router-path.const";
+import { RateLimitEntity, RateLimitMethods } from "./rateLimits.entity";
 
-export const RateLimitSchema = new Schema<RateLimitDBModel>({
+export type RateLimitModel = Model<RateLimitDBModel, unknown, RateLimitMethods> &
+  typeof RateLimitEntity;
+
+export const RateLimitSchema = new Schema<RateLimitDBModel, RateLimitModel, RateLimitMethods>({
   ip: { type: String, minLength: 1, trim: true, required: true },
   url: { type: String, minLength: 1, trim: true, required: true },
   method: { type: String, minLength: 1, trim: true, required: true },
@@ -11,6 +15,9 @@ export const RateLimitSchema = new Schema<RateLimitDBModel>({
 
 RateLimitSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
-export const RateLimitModel = model<RateLimitDBModel>(RATE_LIMITS_ROUTER.ROOT, RateLimitSchema);
+RateLimitSchema.loadClass(RateLimitEntity);
 
-export type RateLimitDocumentModel = HydratedDocument<RateLimitDBModel>;
+export const RateLimitModel = model<RateLimitDBModel, RateLimitModel>(
+  RATE_LIMITS_ROUTER.ROOT,
+  RateLimitSchema,
+);

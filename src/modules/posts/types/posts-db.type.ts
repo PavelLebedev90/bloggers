@@ -1,13 +1,16 @@
 import { WithId } from "mongodb";
-import { UserReactionDBModel } from "../../likes/user-reaction/types/user-reaction-db.type";
-import { PostReactionDBModel } from "../../likes/post-reaction/types/post-reaction-db.type";
+import { UserReactionDBModel } from "../../reactions/user-reaction/types/user-reaction-db.type";
+import { PostReactionDBModel } from "../../reactions/post-reaction/types/post-reaction-db.type";
 
-export type PostDBModel = {
+export type BlogFieldsByPost = {
+  blogId: string;
+  blogName: string;
+};
+
+export type PostDBModel = BlogFieldsByPost & {
   title: string;
   shortDescription: string;
   content: string;
-  blogId: string;
-  blogName: string;
   createdAt: Date;
 };
 

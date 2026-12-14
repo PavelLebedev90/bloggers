@@ -1,10 +1,10 @@
 import { WithId } from "mongodb";
 import { PostDBModel, PostWithReactions } from "../types/posts-db.type";
 import { PostOutputModel } from "../types/posts-output.type";
-import { PostReactionDBModel } from "../../likes/post-reaction/types/post-reaction-db.type";
+import { PostReactionDBModel } from "../../reactions/post-reaction/types/post-reaction-db.type";
 import { ReactionStatus } from "../../../core/types/reaction-status.type";
 import { defaultPostReaction, defaultUserReaction } from "../const/reaction.const";
-import { UserReactionDBModel } from "../../likes/user-reaction/types/user-reaction-db.type";
+import { UserReactionDBModel } from "../../reactions/user-reaction/types/user-reaction-db.type";
 
 const newestLikesToOutputMapper = (newestLikes: WithId<UserReactionDBModel>[]) => {
   return newestLikes.map((like) => ({

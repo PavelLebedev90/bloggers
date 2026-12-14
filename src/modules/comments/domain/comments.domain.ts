@@ -1,9 +1,12 @@
-import { HydratedDocument, model, Schema } from "mongoose";
+import { Model, model, Schema } from "mongoose";
 import { loginRegex, objectIdRegex } from "../../../core/consts/regex/regex.const";
 import { CommentDBModel } from "../types/comments-db.type";
 import { COMMENTS_ROUTER } from "../const/comments-router-path.const";
+import { CommentEntity, CommentMethods } from "./comments.entity";
 
-export const CommentSchema = new Schema<CommentDBModel>({
+export type CommentModel = Model<CommentDBModel, unknown, CommentMethods> & typeof CommentEntity;
+
+export const CommentSchema = new Schema<CommentDBModel, CommentModel, CommentMethods>({
   content: { type: String, minLength: 20, maxLength: 300, trim: true, required: true },
   postId: { type: String, match: objectIdRegex, required: true },
   userId: { type: String, match: objectIdRegex, required: true },
@@ -18,6 +21,9 @@ export const CommentSchema = new Schema<CommentDBModel>({
   createdAt: { type: Date, default: Date.now },
 });
 
-export const CommentModel = model<CommentDBModel>(COMMENTS_ROUTER.ROOT, CommentSchema);
+CommentSchema.loadClass(CommentEntity);
 
-export type CommentDocumentModel = HydratedDocument<CommentDBModel>;
+export const CommentModel = model<CommentDBModel, CommentModel>(
+  COMMENTS_ROUTER.ROOT,
+  CommentSchema,
+);

@@ -31,7 +31,7 @@ postsRouter.get(
   POSTS_ROUTER.BY_ID,
   userIdByTokenMiddleWare,
   captureErrorValidation(postParamsScheme("id")),
-  postsController.getPost.bind(postsController),
+  postsController.getPostWithReactions.bind(postsController),
 );
 
 postsRouter.get(

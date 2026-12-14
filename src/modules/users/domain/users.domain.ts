@@ -1,9 +1,12 @@
-import { HydratedDocument, model, Schema } from "mongoose";
+import { Model, model, Schema } from "mongoose";
 import { emailRegex, loginRegex } from "../../../core/consts/regex/regex.const";
 import { UserDBModel } from "../types/users-db.type";
 import { USERS_ROUTER } from "../const/users-router-path.const";
+import { UserEntity, UserMethods } from "./users.entity";
 
-export const UserSchema = new Schema<UserDBModel>({
+export type UserModel = Model<UserDBModel, unknown, UserMethods> & typeof UserEntity;
+
+export const UserSchema = new Schema<UserDBModel, UserModel, UserMethods>({
   login: {
     type: String,
     minLength: 3,
@@ -31,6 +34,6 @@ export const UserSchema = new Schema<UserDBModel>({
 UserSchema.index({ email: 1 }, { name: "email_unique", unique: true });
 UserSchema.index({ login: 1 }, { name: "login_unique", unique: true });
 
-export const UserModel = model<UserDBModel>(USERS_ROUTER.ROOT, UserSchema);
+UserSchema.loadClass(UserEntity);
 
-export type UserDocumentModel = HydratedDocument<UserDBModel>;
+export const UserModel = model<UserDBModel, UserModel>(USERS_ROUTER.ROOT, UserSchema);

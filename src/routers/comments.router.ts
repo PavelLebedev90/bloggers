@@ -18,7 +18,7 @@ commentsRouter.get(
   COMMENTS_ROUTER.BY_ID,
   userIdByTokenMiddleWare,
   captureErrorValidation(commentParamsScheme),
-  commentsController.getComment.bind(commentsController),
+  commentsController.getCommentWithReactions.bind(commentsController),
 );
 
 commentsRouter.put(

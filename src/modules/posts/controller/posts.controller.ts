@@ -50,11 +50,11 @@ export class PostsController {
       }),
     });
   }
-  async getPost(
+  async getPostWithReactions(
     req: SanitizedRequest<unknown, unknown, { id: string }, unknown, { userId?: string }>,
     res: Response<PostOutputModel>,
   ) {
-    const result = await this.postsQueryRepository.getPost(
+    const result = await this.postsQueryRepository.getPostWithReactions(
       req.validData.params.id,
       req.userSession.userId,
     );
@@ -72,7 +72,7 @@ export class PostsController {
         errors: resultWithPostId.extensions,
       });
     }
-    const result = await this.postsQueryRepository.getPost(resultWithPostId.data);
+    const result = await this.postsQueryRepository.getPostWithReactions(resultWithPostId.data);
     sendResult({ res, result, overwriteSuccessStatus: resultWithPostId.status });
   }
   async getCommentsByPostId(
@@ -132,7 +132,7 @@ export class PostsController {
       });
     }
 
-    const result = await this.commentsQueryRepository.getComment(
+    const result = await this.commentsQueryRepository.getCommentWithReactions(
       resultWithCommentId.data,
       req.userSession.userId,
     );

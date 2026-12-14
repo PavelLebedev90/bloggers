@@ -39,7 +39,12 @@ export class AuthController {
     if (isError(result))
       return sendError({ res, httpStatus: HttpStatus[result.status], errors: result.extensions });
     setRefreshCookie(req, res, result.data.refreshToken.token, result.data.refreshToken.exp);
-    sendResult({ res, result, mapper: authTokenToOutputMapper });
+    sendResult({
+      res,
+      result,
+      overwriteSuccessStatus: ResultSuccessStatus.Ok,
+      mapper: authTokenToOutputMapper,
+    });
   }
   async logout(
     req: SessionRequest<JWTUserInfo<JWTType.REFRESH>>,
@@ -126,6 +131,11 @@ export class AuthController {
   ) {
     const meta = collectMetaRequest(req);
     const result = await this.authService.login(req.validData.body, meta, "jwe");
-    sendResult({ res, result, mapper: authTokenToOutputMapper });
+    sendResult({
+      res,
+      result,
+      overwriteSuccessStatus: ResultSuccessStatus.Ok,
+      mapper: authTokenToOutputMapper,
+    });
   }
 }

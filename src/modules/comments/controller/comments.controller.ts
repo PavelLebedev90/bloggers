@@ -17,11 +17,11 @@ export class CommentsController {
     @inject(CommentsService)
     protected commentsService: CommentsService,
   ) {}
-  async getComment(
+  async getCommentWithReactions(
     req: SanitizedRequest<unknown, unknown, { commentId: string }, unknown, { userId?: string }>,
     res: Response<CommentOutputModel | ValidationErrorMessages>,
   ) {
-    const result = await this.commentsQueryRepository.getComment(
+    const result = await this.commentsQueryRepository.getCommentWithReactions(
       req.validData.params.commentId,
       req.userSession.userId,
     );

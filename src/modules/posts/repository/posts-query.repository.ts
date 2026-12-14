@@ -8,11 +8,12 @@ import { PostOutputModel } from "../types/posts-output.type";
 import { injectable } from "inversify";
 import { PostModel } from "../domain/posts.domain";
 import { omitUndefined } from "mongoose";
+
+import { SortDirection } from "../../../core/types/query.type";
 import {
   getPostAggregate,
   getPostReactionsAggregate,
 } from "../helpers/aggregate/get-post.aggregate";
-import { SortDirection } from "../../../core/types/query.type";
 @injectable()
 export class PostsQueryRepository {
   async getAll(
@@ -48,7 +49,7 @@ export class PostsQueryRepository {
       },
     });
   }
-  async getPost(postId: string, userId?: string): Promise<Result<PostOutputModel>> {
+  async getPostWithReactions(postId: string, userId?: string): Promise<Result<PostOutputModel>> {
     const pipeline = getPostAggregate(postId, userId);
     const [post] = await PostModel.aggregate<PostWithReactions>(pipeline);
 

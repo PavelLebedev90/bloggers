@@ -9,7 +9,6 @@ import { BlogsService } from "../service/blogs.service";
 import { BlogsQueryRepository } from "../repository/blogs-query.repository";
 import { PostQueryInputModel } from "../../posts/types/posts-query-input.type";
 import { PostOutputModel, PostOutputModelWithMeta } from "../../posts/types/posts-output.type";
-import { blogToDBMapper } from "../mappers/blog-to-db.mapper";
 import { BlogInputModel } from "../types/blogs-input.type";
 import { PostInputModel } from "../../posts/types/posts-input.type";
 import { isError } from "../../../core/utils/formatters/result/result.formatter";
@@ -87,12 +86,7 @@ export class BlogsController {
     req: SanitizedRequest<BlogInputModel>,
     res: Response<BlogOutputModel | ValidationErrorMessages>,
   ) {
-    const bodyBlog = blogToDBMapper(req.validData.body);
-    const resultWithBlogId = await this.blogsService.createBlog({
-      ...bodyBlog,
-      createdAt: new Date(),
-      isMembership: false,
-    });
+    const resultWithBlogId = await this.blogsService.createBlog(req.validData.body);
     const result = await this.blogsQueryRepository.getBlog(resultWithBlogId.data);
     sendResult({
       res,
@@ -121,7 +115,7 @@ export class BlogsController {
         errors: resultWithPostId.extensions,
       });
     }
-    const result = await this.postsQueryRepository.getPost(
+    const result = await this.postsQueryRepository.getPostWithReactions(
       resultWithPostId.data,
       req.userSession.userId,
     );
@@ -131,8 +125,7 @@ export class BlogsController {
     req: SanitizedRequest<BlogInputModel, unknown, { id: string }>,
     res: Response<undefined | ValidationErrorMessages>,
   ) {
-    const bodyBlog = blogToDBMapper(req.validData.body);
-    const result = await this.blogsService.updateBlog(req.validData.params.id, bodyBlog);
+    const result = await this.blogsService.updateBlog(req.validData.params.id, req.validData.body);
     sendResult({ res, result });
   }
   async deleteBlog(

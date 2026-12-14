@@ -70,6 +70,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ValidationErrorResponse"
+        500:
+          $ref: "#/components/responses/InternalServerError"
 
   /api/auth/logout:
     post:

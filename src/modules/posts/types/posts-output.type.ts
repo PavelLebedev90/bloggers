@@ -1,6 +1,6 @@
 import { PaginationMetaView } from "../../../core/types/query.type";
 import { ReactionStatus } from "../../../core/types/reaction-status.type";
-import { LikeDbModel } from "../../likes/types/like.type";
+import { LikeDbModel } from "../../reactions/types/like.type";
 
 export type NewestLike = {
   addedAt: Date;

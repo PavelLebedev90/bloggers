@@ -1,4 +1,4 @@
-export type UserModel = {
+export type UserModelType = {
   login: string;
   email: string;
 };
@@ -9,7 +9,7 @@ export type UserEmailConfirmation = {
   emailConfirmationIsConfirmed: boolean;
 };
 
-export type UserDBModel = UserModel &
+export type UserDBModel = UserModelType &
   UserEmailConfirmation & {
     createdAt: Date;
     passwordHash: string;

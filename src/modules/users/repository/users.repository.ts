@@ -2,12 +2,15 @@ import { Filter, ObjectId } from "mongodb";
 import { UserDBModel } from "../types/users-db.type";
 import { injectable } from "inversify";
 import { UserModel } from "../domain/users.domain";
+import { UserDocumentModel } from "../domain/users.entity";
 @injectable()
 export class UsersRepository {
-  async getUser(userId: string) {
-    return await UserModel.findById(userId).lean();
+  async getUser(userId: string): Promise<UserDocumentModel | null> {
+    return await UserModel.findById(userId);
   }
-  async getUserByLoginOrEmail(loginOrEmail: string | { login?: string; email?: string }) {
+  async getUserByLoginOrEmail(
+    loginOrEmail: string | { login?: string; email?: string },
+  ): Promise<UserDocumentModel | null> {
     const filter: Filter<UserDBModel> = {};
     if (typeof loginOrEmail !== "object") {
       filter.$or = [{ login: loginOrEmail }, { email: loginOrEmail }];
@@ -23,31 +26,20 @@ export class UsersRepository {
         filter.email = loginOrEmail.email;
       }
     }
-    const user = await UserModel.findOne(filter).lean();
+    const user = await UserModel.findOne(filter);
     return user;
   }
-  async getUserByEmailConfirmationCode(emailConfirmationCode: string) {
+  async getUserByEmailConfirmationCode(
+    emailConfirmationCode: string,
+  ): Promise<UserDocumentModel | null> {
     return await UserModel.findOne({
       emailConfirmationCode,
-    }).lean();
+    });
   }
-  async createUser(bodyUser: UserDBModel) {
-    const user = await UserModel.create(bodyUser);
-    return user._id.toString();
-  }
-  async updateUser<T extends keyof UserDBModel = "createdAt" | "passwordHash">(
-    userId: string,
-    bodyUser: Omit<UserDBModel, T>,
-  ) {
-    const result = await UserModel.updateOne(
-      { _id: new ObjectId(userId) },
-      { $set: bodyUser },
-      { runValidators: true },
-    );
-    return result.matchedCount === 1;
+  async save(user: UserDocumentModel) {
+    return await user.save();
   }
   async deleteUser(userId: string) {
-    const result = await UserModel.deleteOne({ _id: new ObjectId(userId) });
-    return result.deletedCount === 1;
+    await UserModel.deleteOne({ _id: new ObjectId(userId) });
   }
 }
